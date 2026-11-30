@@ -222,6 +222,7 @@ describe('Validação de entrada / robustez', () => {
     assert.equal(r.status, 201);
     const fs = require('node:fs'); const html = fs.readFileSync(path.join(__dirname, '../www/10-chat-mensagem.html'), 'utf8');
     assert.ok(!/innerHTML\s*=\s*`[^`]*\$\{c\.text\}/.test(html), 'VULNERÁVEL (XSS armazenado): 10-chat-mensagem.html injeta ${c.text} em innerHTML sem escape');
+    if (r.data && r.data.id) await call('DELETE', '/api/pets/' + r.data.id, { token: ong });
   });
   test('SEC-22 foto_url deve aceitar apenas http(s)/data:image (javascript: bloqueado)', async () => {
     const r = await call('POST', '/api/pets', { token: ong, body: { nome: 'JS Url', raca: 'x', idade: '1', foto_url: 'javascript:alert(1)' } });

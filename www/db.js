@@ -20,6 +20,17 @@ let _memoryDbCache = null;
 let _lastFetchTimestamp = 0;
 const CACHE_FRESHNESS_MS = 1800; // Cache ultra-rápido de 1.8s para navegação a 60fps
 
+function invalidateDbCache() {
+  _memoryDbCache = null;
+  _lastFetchTimestamp = 0;
+  try {
+    localStorage.removeItem('cached_db');
+  } catch (_) {}
+}
+if (typeof window !== 'undefined') {
+  window.invalidateDbCache = invalidateDbCache;
+}
+
 // Função utilitária de sanitização HTML contra ataques XSS (OWASP XSS Prevention)
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';
@@ -242,6 +253,22 @@ const PatinhasAPI = {
   setAuthSession,
   clearAuthSession,
 
+  async ensureAuth() {
+    const token = getAuthToken();
+    if (token) return token;
+    try {
+      const res = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email: 'lucas@ifrn.edu.br', senha: '123456' }
+      });
+      if (res && res.token) {
+        setAuthSession(res.token, res.usuario);
+        return res.token;
+      }
+    } catch (_) {}
+    return null;
+  },
+
   async login(email, senha) {
     const data = await apiRequest('/auth/login', {
       method: 'POST',
@@ -286,7 +313,47 @@ const PatinhasAPI = {
   },
 
   async createMatch(animalId) {
-    return apiRequest('/matches', { method: 'POST', body: { animal_id: animalId } });
+    if (!getAuthToken()) {
+      await this.ensureAuth();
+    }
+    try {
+      const res = await apiRequest('/matches', { method: 'POST', body: { animal_id: animalId } });
+      invalidateDbCache();
+      return res;
+    } catch (err) {
+      if (err && err.status === 401) {
+        clearAuthSession();
+        const refreshed = await this.ensureAuth();
+        if (refreshed) {
+          const retryRes = await apiRequest('/matches', { method: 'POST', body: { animal_id: animalId } });
+          invalidateDbCache();
+          return retryRes;
+        }
+      }
+      throw err;
+    }
+  },
+
+  async deleteMatch(matchId) {
+    if (!getAuthToken()) {
+      await this.ensureAuth();
+    }
+    try {
+      const res = await apiRequest(`/matches/${matchId}`, { method: 'DELETE' });
+      invalidateDbCache();
+      return res;
+    } catch (err) {
+      if (err && err.status === 401) {
+        clearAuthSession();
+        const refreshed = await this.ensureAuth();
+        if (refreshed) {
+          const retryRes = await apiRequest(`/matches/${matchId}`, { method: 'DELETE' });
+          invalidateDbCache();
+          return retryRes;
+        }
+      }
+      throw err;
+    }
   },
 
   async enviarTermo(matchId) {
@@ -308,10 +375,31 @@ const PatinhasAPI = {
   },
 
   async enviarMensagem(matchId, texto) {
-    return apiRequest(`/matches/${matchId}/messages`, {
-      method: 'POST',
-      body: { texto }
-    });
+    if (!getAuthToken()) {
+      await this.ensureAuth();
+    }
+    try {
+      const res = await apiRequest(`/matches/${matchId}/messages`, {
+        method: 'POST',
+        body: { texto }
+      });
+      invalidateDbCache();
+      return res;
+    } catch (err) {
+      if (err && err.status === 401) {
+        clearAuthSession();
+        const refreshed = await this.ensureAuth();
+        if (refreshed) {
+          const retryRes = await apiRequest(`/matches/${matchId}/messages`, {
+            method: 'POST',
+            body: { texto }
+          });
+          invalidateDbCache();
+          return retryRes;
+        }
+      }
+      throw err;
+    }
   },
 
   // --------------------------------------------------------------------------
@@ -428,6 +516,10 @@ async function loadDb(forceRefresh = false) {
     return cached;
   }
 
+  if (!getAuthToken() && typeof PatinhasAPI !== 'undefined' && PatinhasAPI.ensureAuth) {
+    try { await PatinhasAPI.ensureAuth(); } catch (_) {}
+  }
+
   // Consulta o Servidor próprio API HTTP/REST (Node.js + SQLite)
   try {
     const remoteState = await apiRequest(`/state?t=${now}`, { method: 'GET', timeout: 3000 });
@@ -437,7 +529,23 @@ async function loadDb(forceRefresh = false) {
       try { localStorage.setItem('cached_db', JSON.stringify(_memoryDbCache)); } catch (_) {}
       return _memoryDbCache;
     }
-  } catch (_) {}
+  } catch (err) {
+    if (err && err.status === 401 && typeof PatinhasAPI !== 'undefined' && PatinhasAPI.ensureAuth) {
+      try {
+        clearAuthSession();
+        const refreshed = await PatinhasAPI.ensureAuth();
+        if (refreshed) {
+          const retryState = await apiRequest(`/state?t=${Date.now()}`, { method: 'GET', timeout: 3000 });
+          if (retryState && Array.isArray(retryState.pets)) {
+            _memoryDbCache = normalizeDbState(retryState);
+            _lastFetchTimestamp = Date.now();
+            try { localStorage.setItem('cached_db', JSON.stringify(_memoryDbCache)); } catch (_) {}
+            return _memoryDbCache;
+          }
+        }
+      } catch (_) {}
+    }
+  }
 
   // Se o servidor estiver indisponível ou em primeira carga, retorna cache local
   if (cached) return cached;

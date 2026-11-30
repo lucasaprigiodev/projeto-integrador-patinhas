@@ -84,11 +84,27 @@ app.use(cors((req, callback) => {
 app.use(express.json({ limit: '15mb' }));
 
 // Chave secreta segura para assinatura de tokens JWT (HMAC-SHA256)
-// Caso a variável de ambiente não esteja configurada ou possua o valor de demonstração público,
-// gera um segredo criptograficamente aleatório e seguro por instância.
-const JWT_SECRET = (process.env.JWT_SECRET && process.env.JWT_SECRET !== 'patinhas_ifrn_jwt_secret_key_2026')
-  ? process.env.JWT_SECRET
-  : crypto.randomBytes(32).toString('hex');
+// Armazenada de forma persistente em arquivo local (.jwt_secret) para manter a sessão válida entre reinícios
+const JWT_SECRET_FILE = path.join(__dirname, '.jwt_secret');
+function getOrCreateJwtSecret() {
+  if (process.env.JWT_SECRET && process.env.JWT_SECRET !== 'patinhas_ifrn_jwt_secret_key_2026') {
+    return process.env.JWT_SECRET;
+  }
+  try {
+    if (fs.existsSync(JWT_SECRET_FILE)) {
+      const saved = fs.readFileSync(JWT_SECRET_FILE, 'utf8').trim();
+      if (saved.length >= 32 && saved !== 'patinhas_ifrn_jwt_secret_key_2026') {
+        return saved;
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(JWT_SECRET_FILE, generated, 'utf8');
+    return generated;
+  } catch (_) {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+const JWT_SECRET = getOrCreateJwtSecret();
 
 // ============================================================================
 // RATE LIMITING EM MEMÓRIA CONTRA BRUTE FORCE (OWASP Authentication Cheat Sheet)
@@ -825,12 +841,30 @@ app.post('/api/matches', authenticateToken, (req, res) => {
       });
     }
 
+    // Regra de Negócio RBAC: Contas institucionais (ONG/Admin) não são adotantes
+    if (req.user.perfil === 'ong' || req.user.perfil === 'admin') {
+      return res.status(403).json({
+        erro: 'Contas institucionais de ONG/Administrador não podem solicitar adoção de animais. Use uma conta de adotante.',
+        codigo: 403
+      });
+    }
+
+    // Regra de Negócio Ownership: Um protetor ou tutor não pode solicitar adoção do seu próprio pet
+    if (pet.ong_id === req.user.id) {
+      return res.status(422).json({
+        erro: 'Você não pode solicitar a adoção de um animal sob custódia da sua própria organização.',
+        codigo: 422
+      });
+    }
+
     const existingMatch = db.prepare('SELECT * FROM adocoes_matches WHERE animal_id = ? AND adotante_id = ?').get(animalId, req.user.id);
     if (existingMatch) {
+      db.prepare('UPDATE adocoes_matches SET criado_em = CURRENT_TIMESTAMP WHERE id = ?').run(existingMatch.id);
+      const updated = db.prepare('SELECT * FROM adocoes_matches WHERE id = ?').get(existingMatch.id);
       return res.status(409).json({
         erro: 'Você já possui um match ativo para este animal.',
         codigo: 409,
-        match: formatMatchRow(existingMatch)
+        match: formatMatchRow(updated)
       });
     }
 
@@ -1953,7 +1987,7 @@ function buildFullStatePayload(reqUser = null) {
       ORDER BY m.id ASC
     `).all(reqUser.id, reqUser.id);
   } else if (reqUser) {
-    matchRows = db.prepare('SELECT * FROM adocoes_matches WHERE adotante_id = ? ORDER BY id ASC').all(reqUser.id);
+    matchRows = db.prepare('SELECT * FROM adocoes_matches WHERE adotante_id = ? ORDER BY criado_em ASC, id ASC').all(reqUser.id);
   }
   const formattedMatches = matchRows.map(formatMatchRow);
   const flatChats = [];

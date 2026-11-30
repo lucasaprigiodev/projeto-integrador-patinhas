@@ -65,13 +65,25 @@ function renderMatchesList(matchesToRender) {
         return;
     }
 
-    matchesToRender.slice().reverse().forEach(m => {
+    const lastMId = localStorage.getItem('lastMatchId');
+    const lastPId = localStorage.getItem('lastPetId');
+
+    // Ordenação inteligente: o último match/interação recente fica no topo da lista
+    const sorted = matchesToRender.slice().sort((a, b) => {
+        const isALast = (lastMId && String(a.id) === String(lastMId)) || (lastPId && String(a.petId) === String(lastPId));
+        const isBLast = (lastMId && String(b.id) === String(lastMId)) || (lastPId && String(b.petId) === String(lastPId));
+        if (isALast) return 1;
+        if (isBLast) return -1;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+
+    sorted.reverse().forEach(m => {
         const petChats = allChats.filter(c => String(c.matchId) === String(m.id));
         const lastMsg = petChats.length > 0 ? petChats[petChats.length - 1].text : 'Conversa de adoção iniciada 🐾';
         const lastTime = petChats.length > 0 && petChats[petChats.length - 1].time ? petChats[petChats.length - 1].time : 'recente';
         
         listArea.innerHTML += `
-        <a href="10-chat-mensagem.html?matchId=${escapeHtml(m.id)}" style="display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);text-decoration:none;color:inherit;">
+        <a href="10-chat-mensagem.html?matchId=${encodeURIComponent(m.id)}&petId=${encodeURIComponent(m.petId || '')}" style="display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);text-decoration:none;color:inherit;">
             <div style="position:relative;flex-shrink:0;">
               <!-- Ícone Oficial da ONG Patinhas -->
               <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#FF6B35,#E8590C);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(255,107,53,0.25);border:2px solid white;">
@@ -110,7 +122,7 @@ function filterChats() {
 
 async function loadChats() {
     try {
-        const db = await loadDb();
+        const db = await loadDb(true);
         allMatches = db.matches || [];
         allChats = db.chats || [];
         const listArea = document.getElementById('chatListContainer');
@@ -136,13 +148,32 @@ async function loadChats() {
             return;
         }
 
-        // Show banner for the latest match
-        const latest = allMatches[allMatches.length - 1];
-        banner.style.display = 'flex';
-        document.getElementById('matchBannerTitle').innerText = `Match com ${latest.petName}!`;
-        document.getElementById('matchBannerSub').innerText = `Você e ${latest.petName} se conectaram. Diga olá!`;
-        banner.style.cursor = 'pointer';
-        banner.onclick = () => { window.location.href = `10-chat-mensagem.html?matchId=${latest.id}`; };
+        // Exibe o banner do match mais recente (priorizando o último like registrado no localStorage)
+        const lastMId = localStorage.getItem('lastMatchId');
+        const lastPId = localStorage.getItem('lastPetId');
+        let latest = null;
+
+        if (lastMId) {
+            latest = allMatches.find(m => String(m.id) === String(lastMId));
+        }
+        if (!latest && lastPId) {
+            latest = allMatches.find(m => String(m.petId) === String(lastPId));
+        }
+        if (!latest && allMatches.length > 0) {
+            latest = allMatches[allMatches.length - 1];
+        }
+
+        if (latest) {
+            banner.style.display = 'flex';
+            document.getElementById('matchBannerTitle').innerText = `Match com ${latest.petName}!`;
+            document.getElementById('matchBannerSub').innerText = `Você e ${latest.petName} se conectaram. Diga olá!`;
+            banner.style.cursor = 'pointer';
+            banner.onclick = () => { 
+                window.location.href = `10-chat-mensagem.html?matchId=${encodeURIComponent(latest.id)}&petId=${encodeURIComponent(latest.petId || '')}`; 
+            };
+        } else {
+            banner.style.display = 'none';
+        }
 
         const q = (document.getElementById('chatSearchInput')?.value || '').trim();
         if(!q) renderMatchesList(allMatches);

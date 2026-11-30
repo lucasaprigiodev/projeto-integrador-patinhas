@@ -18,7 +18,7 @@
 <div class="phone">
   <!-- Header -->
   <div style="display:flex;align-items:center;gap:12px;padding:48px 16px 12px;border-bottom:1px solid var(--border);background:var(--surface);">
-    <a href="javascript:history.back()" style="display:flex;align-items:center;color:var(--text-1);text-decoration:none;padding:4px;">
+    <a href="javascript:void(0)" onclick="goBackFromChat()" style="display:flex;align-items:center;color:var(--text-1);text-decoration:none;padding:4px;cursor:pointer;">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
     </a>
     
@@ -41,16 +41,24 @@
     </div>
   </div>
 
-  <!-- Sub-banner com Foto Real do Pet em Adoção -->
-  <a id="petBannerLink" href="javascript:void(0)" style="display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(255,107,53,0.06);border-bottom:1px solid rgba(255,107,53,0.12);text-decoration:none;color:inherit;transition:background 0.2s;">
+  <!-- Sub-banner com Foto Real do Pet em Adoção (Navegação Instantânea para o Perfil) -->
+  <a id="petBannerLink" href="javascript:void(0)" onclick="goToPetProfileFromChat()" style="display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(255,107,53,0.06);border-bottom:1px solid rgba(255,107,53,0.12);text-decoration:none;color:inherit;transition:background 0.2s;cursor:pointer;">
     <img id="bannerPetImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%23FFE4D6' width='100' height='100'/%3E%3Ctext y='55%25' x='50%25' text-anchor='middle' dy='.1em' font-size='40'%3E🐾%3C/text%3E%3C/svg%3E" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:40px;height:40px;border-radius:10px;object-fit:cover;box-shadow:0 2px 6px rgba(0,0,0,0.1);flex-shrink:0;">
     <script>
       (function() {
         try {
-          const cImg = localStorage.getItem('lastPetImg');
-          if (cImg) document.getElementById('bannerPetImg').src = cImg;
-          const cName = localStorage.getItem('lastPetName');
-          if (cName) document.getElementById('bannerPetName').innerText = cName;
+          const sp = new URLSearchParams(window.location.search);
+          const qm = sp.get('matchId');
+          const qp = sp.get('petId');
+          const cm = localStorage.getItem('lastMatchId');
+          const cp = localStorage.getItem('lastPetId');
+          const isSameTarget = (!qm && !qp) || (qm && qm === cm) || (qp && qp === cp);
+          if (isSameTarget) {
+            const cImg = localStorage.getItem('lastPetImg');
+            if (cImg) document.getElementById('bannerPetImg').src = cImg;
+            const cName = localStorage.getItem('lastPetName');
+            if (cName) document.getElementById('bannerPetName').innerText = cName;
+          }
         } catch(_) {}
       })();
     </script>
@@ -124,7 +132,7 @@
       <button id="btnAbrirTermoMenu" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:#FAF5FF;border:1px solid #D8B4FE;color:#6B21A8;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;text-align:left;">
         <span>📋</span> Ver Termo de Adoção Oficial
       </button>
-      <button id="btnVerPetPerfil" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:var(--surface-2);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
+      <button id="btnVerPetPerfil" onclick="goToPetProfileFromChat()" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:var(--surface-2);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
         <span>🐶</span> Ver Perfil Completo do Pet
       </button>
       <button onclick="desfazerMatch()" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:#FEE2E2;color:#DC2626;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;text-align:left;">
@@ -138,13 +146,32 @@
 <script src="db.js"></script>
 <script>
 const urlParams = new URLSearchParams(window.location.search);
-let matchId = urlParams.get('matchId') || localStorage.getItem('lastMatchId');
-let petId = urlParams.get('petId') || localStorage.getItem('lastPetId');
+const requestedMatchId = urlParams.get('matchId');
+const requestedPetId = urlParams.get('petId');
+let matchId = requestedMatchId || localStorage.getItem('lastMatchId');
+let petId = requestedPetId || localStorage.getItem('lastPetId');
 const isONG = localStorage.getItem('isONG') === 'true';
 const sender = isONG ? 'ong' : 'user';
 let currentPetId = null;
 let currentDb = null;
 let lastRenderedChatKey = "";
+
+function goBackFromChat() {
+  if (isONG) {
+    window.location.replace('15-painel-ong.html');
+  } else {
+    window.location.replace('09-chat-lista.html');
+  }
+}
+
+function goToPetProfileFromChat() {
+  const pId = currentPetId || requestedPetId || petId || localStorage.getItem('lastPetId');
+  if (pId) {
+    window.location.href = '07-detalhes-pet.html?id=' + encodeURIComponent(pId);
+  } else {
+    window.location.href = '07-detalhes-pet.html';
+  }
+}
 
 function openCallModal() { document.getElementById('callModal').style.display = 'flex'; }
 function closeCallModal() { document.getElementById('callModal').style.display = 'none'; }
@@ -153,11 +180,22 @@ function closeMenuModal() { document.getElementById('optionsModal').style.displa
 
 async function desfazerMatch() {
   if(!confirm("Deseja realmente cancelar este match de adoção?")) return;
-  if(currentDb && matchId) {
-    currentDb.matches = (currentDb.matches || []).filter(m => String(m.id) !== String(matchId));
-    await saveDb(currentDb);
+  try {
+    if (matchId) {
+      await PatinhasAPI.deleteMatch(matchId);
+    }
+  } catch(e) {
+    console.warn("Erro ao deletar match via API:", e);
   }
-  window.location.href = '09-chat-lista.html';
+
+  if (localStorage.getItem('lastMatchId') === String(matchId)) {
+    localStorage.removeItem('lastMatchId');
+    localStorage.removeItem('lastPetId');
+    localStorage.removeItem('lastPetImg');
+    localStorage.removeItem('lastPetName');
+  }
+
+  window.location.replace('09-chat-lista.html');
 }
 
 function escapeHtml(str) {
@@ -170,9 +208,9 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-async function loadChat() {
+async function loadChat(forceRefresh = false) {
     try {
-        currentDb = await loadDb();
+        currentDb = await loadDb(forceRefresh);
         const json = currentDb;
         
         let match = null;
@@ -183,37 +221,26 @@ async function loadChat() {
             match = (json.matches || []).find(m => String(m.petId) === String(petId));
             if(match) matchId = match.id;
         }
-        if(!match && (json.matches || []).length > 0) {
-            match = json.matches[json.matches.length - 1];
-            matchId = match.id;
+
+        // Se ainda não existir e petId tiver sido informado, cria via API
+        if(!match && petId) {
+            try {
+                const res = await PatinhasAPI.createMatch(Number(petId));
+                matchId = res && (res.id || (res.match && res.match.id));
+            } catch(err) {
+                if(err && err.status === 409 && err.data && err.data.match) {
+                    matchId = err.data.match.id;
+                }
+            }
+            currentDb = await loadDb(true);
+            match = (currentDb.matches || []).find(m => String(m.id) === String(matchId) || String(m.petId) === String(petId));
+            if(match) matchId = match.id;
         }
 
-        // Se o match ainda não existe no banco, cria o registro imediatamente
-        if(!match && petId) {
-            const petFound = (json.pets || []).find(p => String(p.id) === String(petId));
-            if(petFound) {
-                const uName = localStorage.getItem('userName') || 'Lucas Aprígio';
-                matchId = matchId || Date.now().toString();
-                match = {
-                    id: matchId,
-                    petId: petFound.id,
-                    petImg: petFound.img,
-                    petName: petFound.name,
-                    userName: uName,
-                    status: 'pendente',
-                    date: new Date().toLocaleDateString('pt-BR')
-                };
-                if(!json.matches) json.matches = [];
-                json.matches.push(match);
-                if(!json.chats) json.chats = [];
-                json.chats.push({
-                    matchId: matchId,
-                    sender: 'ong',
-                    text: `Olá, ${uName}! Ficamos muito felizes pelo seu interesse no(a) ${petFound.name}! Como podemos te ajudar no processo de adoção? 🐾`,
-                    time: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})
-                });
-                await saveDb(json);
-            }
+        // Só faz fallback para o último match se NEM requestedMatchId NEM requestedPetId foram passados na URL
+        if(!match && !requestedMatchId && !requestedPetId && (json.matches || []).length > 0) {
+            match = json.matches[json.matches.length - 1];
+            matchId = match.id;
         }
         
         if(!match && !matchId) {
@@ -377,10 +404,8 @@ async function sendMsg() {
   area.scrollTop = area.scrollHeight;
 
   try {
-    if(!currentDb) currentDb = await loadDb();
-    if(!currentDb.chats) currentDb.chats = [];
-    currentDb.chats.push({ matchId: String(matchId), sender, text, time });
-    await saveDb(currentDb);
+    await PatinhasAPI.enviarMensagem(matchId, text);
+    await loadChat(true);
   } catch(e) { console.error('Erro ao enviar mensagem:', e); }
 }
 
@@ -391,8 +416,8 @@ function sendQuickReply(text) {
 }
 
 document.getElementById('msgInput').addEventListener('keydown', e => { if(e.key==='Enter') sendMsg(); });
-loadChat();
-setInterval(loadChat, 3000);
+loadChat(true);
+setInterval(() => loadChat(true), 3000);
 </script>
 </body>
 </html>

@@ -39,8 +39,8 @@
       <a href="14-meus-anuncios.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
         <div style="width:40px;height:40px;background:rgba(255,107,53,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">🐾</div>
         <div style="flex:1;">
-          <div style="font-weight:700;font-size:14.5px;">Minhas Solicitações e Pets</div>
-          <div style="font-size:11.5px;color:var(--text-3);">Acompanhe seus matches e animais cadastrados</div>
+          <div style="font-weight:700;font-size:14.5px;">Minhas Solicitações de Adoção</div>
+          <div style="font-size:11.5px;color:var(--text-3);">Acompanhe seus matches e processos em andamento</div>
         </div>
         <span style="color:var(--text-3);font-size:18px;">›</span>
       </a>
@@ -52,7 +52,7 @@
         </div>
         <span style="color:var(--text-3);font-size:18px;">›</span>
       </a>
-      <a href="15-painel-ong.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
+      <a id="linkPainelOng" href="15-painel-ong.html" style="display:none;text-decoration:none;color:inherit;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
         <div style="width:40px;height:40px;background:rgba(124,58,237,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">🏥</div>
         <div style="flex:1;">
           <div style="font-weight:700;font-size:14.5px;">Acessar Painel da ONG</div>
@@ -72,6 +72,19 @@
 <script>
 async function initProfile() {
   const user = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
+  const isInstitutional = user && (user.perfil === 'ong' || user.perfil === 'admin');
+
+  // Garante sincronização correta da flag isONG
+  try {
+    localStorage.setItem('isONG', isInstitutional ? 'true' : 'false');
+  } catch (_) {}
+
+  // Controle de visibilidade RBAC: Apenas contas de ONG/Admin visualizam o acesso ao painel institucional
+  const linkOng = document.getElementById('linkPainelOng');
+  if (linkOng) {
+    linkOng.style.display = isInstitutional ? 'flex' : 'none';
+  }
+
   const uName = (user && user.nome) || localStorage.getItem('userName') || 'Lucas Aprígio';
   document.getElementById('profileName').innerText = uName;
   if (user && user.email) {

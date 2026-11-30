@@ -110,7 +110,7 @@ const petId = urlParams.get('id');
 let currentPet = null;
 
 async function initPet() {
-  const db = await loadDb();
+  const db = await loadDb(true);
   currentPet = (db.pets || []).find(p => p.id == petId) || (db.pets || [])[0];
   if(!currentPet) return;
 
@@ -122,7 +122,18 @@ async function initPet() {
   document.getElementById('petAboutTitle').innerText = `Sobre o(a) ${currentPet.name}`;
   document.getElementById('petAboutText').innerText = currentPet.about || `${currentPet.name} é um animal dócil, carinhoso e está pronto para encontrar um lar amoroso!`;
   document.getElementById('petOngBoxName').innerText = currentPet.ong || 'ONG Patinhas';
-  document.getElementById('btnQueroAdotar').innerText = `❤️ Quero Adotar o(a) ${currentPet.name}!`;
+
+  const existingMatch = (db.matches || []).find(m => String(m.petId) === String(currentPet.id));
+  const btnAdotar = document.getElementById('btnQueroAdotar');
+  if (existingMatch) {
+    btnAdotar.innerText = `💬 Conversar no Chat sobre ${currentPet.name}`;
+    btnAdotar.style.background = 'linear-gradient(135deg,#059669,#047857)';
+    btnAdotar.onclick = () => {
+      window.location.href = `10-chat-mensagem.html?matchId=${existingMatch.id}&petId=${currentPet.id}`;
+    };
+  } else {
+    btnAdotar.innerText = `❤️ Quero Adotar o(a) ${currentPet.name}!`;
+  }
   if(currentPet.size) {
     document.getElementById('petSizeChip').innerText = currentPet.size;
     document.getElementById('petWeightStat').innerText = currentPet.size;
@@ -187,13 +198,6 @@ async function queroAdotar() {
   const btn = document.getElementById('btnQueroAdotar');
   if(btn) { btn.innerText = 'Conectando com a ONG...'; btn.disabled = true; }
 
-  const db = await loadDb();
-  const uName = localStorage.getItem('userName') || 'Lucas Aprígio';
-  let matchId = Date.now().toString();
-  if(!db.matches) db.matches = [];
-  if(!db.chats) db.chats = [];
-  
-  const existingMatch = db.matches.find(m => String(m.petId) === String(currentPet.id));
   const SAFE_FALLBACKS = {
     "4": "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=800&q=80",
     "5": "https://images.unsplash.com/photo-1516371535707-512a1e83bb9a?w=800&q=80",
@@ -204,33 +208,29 @@ async function queroAdotar() {
     petImg = SAFE_FALLBACKS[String(currentPet.id)] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80';
   }
 
-  if(!existingMatch) {
-    db.matches.push({
-      id: matchId,
-      petId: currentPet.id,
-      petImg: petImg,
-      petName: currentPet.name,
-      userName: uName,
-      status: 'pendente',
-      date: new Date().toLocaleDateString('pt-BR')
-    });
-    db.chats.push({
-      matchId: matchId,
-      sender: 'ong',
-      text: `Olá, ${uName}! Ficamos muito felizes pelo seu interesse no(a) ${currentPet.name}! Como podemos te ajudar?`,
-      time: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})
-    });
-    // Dispara persistência assíncrona; cache local atualiza imediatamente
-    saveDb(db);
-  } else {
-    matchId = existingMatch.id;
+  let matchId = null;
+  try {
+    const res = await PatinhasAPI.createMatch(currentPet.id);
+    matchId = res && (res.id || (res.match && res.match.id));
+  } catch (err) {
+    if (err && err.status === 409 && err.data && err.data.match) {
+      matchId = err.data.match.id;
+    } else {
+      console.error('Erro ao criar match via API:', err);
+    }
+  }
+
+  if (!matchId) {
+    const db = await loadDb();
+    const existingMatch = (db.matches || []).find(m => String(m.petId) === String(currentPet.id));
+    matchId = existingMatch ? existingMatch.id : Date.now().toString();
   }
   
   const userSwiped = JSON.parse(localStorage.getItem('swipedPetIds') || '[]');
   if(!userSwiped.includes(String(currentPet.id))) userSwiped.push(String(currentPet.id));
   localStorage.setItem('swipedPetIds', JSON.stringify(userSwiped));
 
-  localStorage.setItem('lastMatchId', matchId);
+  localStorage.setItem('lastMatchId', String(matchId));
   localStorage.setItem('lastPetId', String(currentPet.id));
   localStorage.setItem('lastPetImg', petImg);
   localStorage.setItem('lastPetName', currentPet.name);

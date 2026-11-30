@@ -78,9 +78,26 @@
 <script src="db.js"></script>
 <script>
 let appDb = null;
-localStorage.setItem('isONG', 'true');
+
+// Route Guard RBAC: Apenas usuários autenticados com perfil 'ong' ou 'admin' têm acesso ao painel da ONG
+function checkOngAuth() {
+  const user = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
+  if (!user || (user.perfil !== 'ong' && user.perfil !== 'admin')) {
+    try { localStorage.setItem('isONG', 'false'); } catch (_) {}
+    if (typeof showApiToast === 'function') {
+      showApiToast('error', '⚠️ Acesso Negado: Painel administrativo exclusivo para ONGs.');
+    }
+    setTimeout(() => {
+      window.location.replace('04-meu-perfil.html');
+    }, 150);
+    return false;
+  }
+  try { localStorage.setItem('isONG', 'true'); } catch (_) {}
+  return true;
+}
 
 async function loadDashboard() {
+  if (!checkOngAuth()) return;
   try {
     appDb = await loadDb();
     const pets = appDb.pets || [];

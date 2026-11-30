@@ -111,6 +111,27 @@
 
 <script src="db.js"></script>
 <script>
+// Route Guard RBAC: Apenas contas de ONG ou Administrador têm permissão para cadastrar animais no catálogo
+function checkOngPermission() {
+  const user = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
+  if (!user || (user.perfil !== 'ong' && user.perfil !== 'admin')) {
+    if (typeof showApiToast === 'function') {
+      showApiToast('error', '⚠️ Acesso Negado: Apenas ONGs parceiras podem cadastrar animais para adoção.');
+    } else {
+      alert('⚠️ Acesso Negado: Apenas ONGs parceiras podem cadastrar animais para adoção.');
+    }
+    setTimeout(() => {
+      window.location.replace('04-meu-perfil.html');
+    }, 200);
+    return false;
+  }
+  return true;
+}
+
+if (!checkOngPermission()) {
+  document.body.style.display = 'none';
+}
+
 let selectedPhotoUrl = 'https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=800&q=80';
 
 function selectPresetPhoto(url, imgEl) {
@@ -206,8 +227,7 @@ async function publicarPet() {
     db.pets.unshift(newPet);
     await saveDb(db);
 
-    const isONG = localStorage.getItem('isONG') === 'true';
-    window.location.href = isONG ? '15-painel-ong.html' : '14-meus-anuncios.html';
+    window.location.href = '15-painel-ong.html';
   } catch (e) {
     console.error(e);
     btn.disabled = false;
