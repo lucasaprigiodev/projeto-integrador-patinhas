@@ -3,18 +3,59 @@
 // Projeto Integrador Patinhas (IFRN) — Etapa 3 & Revisão Completa
 // ============================================================================
 
+// Resolve o endereço da API REST nesta ordem:
+// 1) endereço salvo pelo usuário (botão "Servidor da API" na tela de login ou ?api=... na URL);
+// 2) app nativo Capacitor (Android usa a origem https://localhost do próprio WebView, então a API
+//    nunca está na mesma origem): emulador Android -> http://10.0.2.2:3000/api;
+// 3) página servida pelo próprio backend (mesma origem); no GitHub Pages, http://localhost:3000/api.
+const API_URL_STORAGE_KEY = 'patinhas_api_url';
+
+function normalizeApiUrl(url) {
+  if (!url) return '';
+  let u = String(url).trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(u)) return '';
+  if (!/\/api$/i.test(u)) u += '/api';
+  return u;
+}
+
 const API_BASE_URL = (() => {
-  if (typeof window !== 'undefined' && window.location) {
-    if (window.location.protocol === 'capacitor:' || window.location.protocol === 'file:') {
-      // Suporte a emulador Android ou aplicativo Capacitor local
-      return 'http://10.0.2.2:3000/api';
-    }
-    if (window.location.port === '3000' || window.location.hostname !== '') {
-      return `${window.location.origin}/api`;
-    }
+  if (typeof window === 'undefined' || !window.location) return 'http://localhost:3000/api';
+  try {
+    const fromQuery = normalizeApiUrl(new URLSearchParams(window.location.search).get('api'));
+    if (fromQuery) localStorage.setItem(API_URL_STORAGE_KEY, fromQuery);
+    const saved = normalizeApiUrl(localStorage.getItem(API_URL_STORAGE_KEY));
+    if (saved) return saved;
+  } catch (_) {}
+
+  const isNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+    || window.location.protocol === 'capacitor:' || window.location.protocol === 'file:';
+  if (isNative) {
+    return 'http://10.0.2.2:3000/api';
+  }
+  const { protocol, hostname, origin } = window.location;
+  // GitHub Pages só hospeda o front: a API fica no backend local
+  if (protocol.startsWith('http') && hostname && !hostname.endsWith('github.io')) {
+    return `${origin}/api`;
   }
   return 'http://localhost:3000/api';
 })();
+
+// Permite apontar o app para outro servidor (ex.: http://192.168.0.10:3000 num celular real na mesma rede)
+function configurarServidorApi() {
+  if (typeof window === 'undefined') return;
+  const atual = API_BASE_URL;
+  const valor = window.prompt('Endereço do servidor da API Patinhas (ex.: http://192.168.0.10:3000). Deixe vazio para usar o padrão.', atual);
+  if (valor === null) return;
+  try {
+    const normalizado = normalizeApiUrl(valor);
+    if (normalizado) localStorage.setItem(API_URL_STORAGE_KEY, normalizado);
+    else localStorage.removeItem(API_URL_STORAGE_KEY);
+  } catch (_) {}
+  window.location.reload();
+}
+if (typeof window !== 'undefined') {
+  window.configurarServidorApi = configurarServidorApi;
+}
 
 let _memoryDbCache = null;
 let _lastFetchTimestamp = 0;
@@ -110,7 +151,7 @@ function setAuthSession(token, usuario) {
         safeUser.cpf = d.length === 11 ? `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**` : '***';
       }
       localStorage.setItem('patinhas_user', JSON.stringify(safeUser));
-      localStorage.setItem('userName', safeUser.nome || 'Lucas Aprígio');
+      localStorage.setItem('userName', safeUser.nome || '');
       localStorage.setItem('userId', String(safeUser.id || ''));
       localStorage.setItem('isONG', (safeUser.perfil === 'ong' || safeUser.perfil === 'admin') ? 'true' : 'false');
     }
@@ -124,6 +165,16 @@ async function sha256Hex(text) {
     return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
   return '';
+}
+
+// Encaminha para a tela de login quando não há sessão válida (exceto nas telas públicas de acesso/cadastro)
+function redirectToLogin() {
+  if (typeof window === 'undefined' || !window.location) return;
+  const page = (window.location.pathname.split('/').pop() || '').toLowerCase();
+  const publicPages = ['', 'index.html', '01-login.html', '02-cadastro-tipo.html', '03-cadastro-dados.html'];
+  if (!publicPages.includes(page)) {
+    window.location.href = '01-login.html';
+  }
 }
 
 function clearAuthSession() {
@@ -253,19 +304,12 @@ const PatinhasAPI = {
   setAuthSession,
   clearAuthSession,
 
+  // Retorna o token da sessão atual. Sem sessão, leva o usuário à tela de login
+  // (nunca autentica automaticamente com credenciais embutidas no cliente).
   async ensureAuth() {
     const token = getAuthToken();
     if (token) return token;
-    try {
-      const res = await apiRequest('/auth/login', {
-        method: 'POST',
-        body: { email: 'lucas@ifrn.edu.br', senha: '123456' }
-      });
-      if (res && res.token) {
-        setAuthSession(res.token, res.usuario);
-        return res.token;
-      }
-    } catch (_) {}
+    redirectToLogin();
     return null;
   },
 
@@ -313,8 +357,10 @@ const PatinhasAPI = {
   },
 
   async createMatch(animalId) {
-    if (!getAuthToken()) {
-      await this.ensureAuth();
+    if (!(await this.ensureAuth())) {
+      const err = new Error('Faça login para continuar.');
+      err.status = 401;
+      throw err;
     }
     try {
       const res = await apiRequest('/matches', { method: 'POST', body: { animal_id: animalId } });
@@ -323,20 +369,17 @@ const PatinhasAPI = {
     } catch (err) {
       if (err && err.status === 401) {
         clearAuthSession();
-        const refreshed = await this.ensureAuth();
-        if (refreshed) {
-          const retryRes = await apiRequest('/matches', { method: 'POST', body: { animal_id: animalId } });
-          invalidateDbCache();
-          return retryRes;
-        }
+        redirectToLogin();
       }
       throw err;
     }
   },
 
   async deleteMatch(matchId) {
-    if (!getAuthToken()) {
-      await this.ensureAuth();
+    if (!(await this.ensureAuth())) {
+      const err = new Error('Faça login para continuar.');
+      err.status = 401;
+      throw err;
     }
     try {
       const res = await apiRequest(`/matches/${matchId}`, { method: 'DELETE' });
@@ -345,12 +388,7 @@ const PatinhasAPI = {
     } catch (err) {
       if (err && err.status === 401) {
         clearAuthSession();
-        const refreshed = await this.ensureAuth();
-        if (refreshed) {
-          const retryRes = await apiRequest(`/matches/${matchId}`, { method: 'DELETE' });
-          invalidateDbCache();
-          return retryRes;
-        }
+        redirectToLogin();
       }
       throw err;
     }
@@ -375,8 +413,10 @@ const PatinhasAPI = {
   },
 
   async enviarMensagem(matchId, texto) {
-    if (!getAuthToken()) {
-      await this.ensureAuth();
+    if (!(await this.ensureAuth())) {
+      const err = new Error('Faça login para continuar.');
+      err.status = 401;
+      throw err;
     }
     try {
       const res = await apiRequest(`/matches/${matchId}/messages`, {
@@ -388,15 +428,7 @@ const PatinhasAPI = {
     } catch (err) {
       if (err && err.status === 401) {
         clearAuthSession();
-        const refreshed = await this.ensureAuth();
-        if (refreshed) {
-          const retryRes = await apiRequest(`/matches/${matchId}/messages`, {
-            method: 'POST',
-            body: { texto }
-          });
-          invalidateDbCache();
-          return retryRes;
-        }
+        redirectToLogin();
       }
       throw err;
     }
@@ -516,8 +548,18 @@ async function loadDb(forceRefresh = false) {
     return cached;
   }
 
-  if (!getAuthToken() && typeof PatinhasAPI !== 'undefined' && PatinhasAPI.ensureAuth) {
-    try { await PatinhasAPI.ensureAuth(); } catch (_) {}
+  // Visitante sem sessão: carrega apenas o catálogo público de animais
+  if (!getAuthToken()) {
+    try {
+      const pets = await apiRequest(`/pets?t=${now}`, { method: 'GET', timeout: 3000 });
+      if (Array.isArray(pets)) {
+        _memoryDbCache = normalizeDbState({ pets, matches: [], chats: [] });
+        _lastFetchTimestamp = Date.now();
+        return _memoryDbCache;
+      }
+    } catch (_) {}
+    if (cached) return cached;
+    return DEFAULT_SEED_DB;
   }
 
   // Consulta o Servidor próprio API HTTP/REST (Node.js + SQLite)
@@ -530,20 +572,11 @@ async function loadDb(forceRefresh = false) {
       return _memoryDbCache;
     }
   } catch (err) {
-    if (err && err.status === 401 && typeof PatinhasAPI !== 'undefined' && PatinhasAPI.ensureAuth) {
-      try {
-        clearAuthSession();
-        const refreshed = await PatinhasAPI.ensureAuth();
-        if (refreshed) {
-          const retryState = await apiRequest(`/state?t=${Date.now()}`, { method: 'GET', timeout: 3000 });
-          if (retryState && Array.isArray(retryState.pets)) {
-            _memoryDbCache = normalizeDbState(retryState);
-            _lastFetchTimestamp = Date.now();
-            try { localStorage.setItem('cached_db', JSON.stringify(_memoryDbCache)); } catch (_) {}
-            return _memoryDbCache;
-          }
-        }
-      } catch (_) {}
+    if (err && err.status === 401) {
+      // Sessão expirada ou inválida: encerra a sessão e mostra só o catálogo público
+      clearAuthSession();
+      invalidateDbCache();
+      return loadDb(true);
     }
   }
 
@@ -552,35 +585,13 @@ async function loadDb(forceRefresh = false) {
   return DEFAULT_SEED_DB;
 }
 
+// Atualiza apenas o cache local das telas. Toda alteração de dados deve usar as rotas
+// dedicadas da API (PatinhasAPI.*), que aplicam RBAC, máquina de estados e auditoria.
+// A antiga sincronização em massa via PUT /api/state foi descontinuada por ser destrutiva.
 async function saveDb(dbData) {
   const normalized = normalizeDbState(dbData);
   _memoryDbCache = normalized;
   _lastFetchTimestamp = Date.now();
   try { localStorage.setItem('cached_db', JSON.stringify(normalized)); } catch (_) {}
-
-  showApiToast('loading', 'Sincronizando com o servidor...', 1200);
-
-  let savedLocal = false;
-
-  // Persiste e confirma no Servidor REST + Banco Relacional SQLite
-  try {
-    const confirmedState = await apiRequest('/state', {
-      method: 'PUT',
-      body: normalized,
-      timeout: 3000
-    });
-    if (confirmedState && confirmedState.sucesso) {
-      _memoryDbCache = normalizeDbState(confirmedState);
-      try { localStorage.setItem('cached_db', JSON.stringify(_memoryDbCache)); } catch (_) {}
-      savedLocal = true;
-    }
-  } catch (_) {}
-
-  if (savedLocal) {
-    showApiToast('success', 'Alteração confirmada pelo servidor!', 2000);
-    return true;
-  } else {
-    showApiToast('error', 'Salvo localmente (servidor offline).', 2500);
-    return false;
-  }
+  return false;
 }

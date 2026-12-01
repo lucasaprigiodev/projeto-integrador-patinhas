@@ -79,10 +79,10 @@
 <script>
 let appDb = null;
 
-// Route Guard RBAC: Apenas usuários autenticados com perfil 'ong' ou 'admin' têm acesso ao painel da ONG
+// Route Guard RBAC: ONG, Protetor (para os animais que resgatou) e Admin têm acesso ao painel
 function checkOngAuth() {
   const user = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
-  if (!user || (user.perfil !== 'ong' && user.perfil !== 'admin')) {
+  if (!user || !['ong', 'protetor', 'admin'].includes(user.perfil)) {
     try { localStorage.setItem('isONG', 'false'); } catch (_) {}
     if (typeof showApiToast === 'function') {
       showApiToast('error', '⚠️ Acesso Negado: Painel administrativo exclusivo para ONGs.');
@@ -99,9 +99,12 @@ function checkOngAuth() {
 async function loadDashboard() {
   if (!checkOngAuth()) return;
   try {
-    appDb = await loadDb();
-    const pets = appDb.pets || [];
-    const matches = appDb.matches || [];
+    appDb = await loadDb(true);
+    const user = PatinhasAPI.getAuthUser() || {};
+    // Cada gestor vê apenas os animais que cadastrou (Admin vê todos)
+    const gerencia = (ongId) => user.perfil === 'admin' || String(ongId) === String(user.id);
+    const pets = (appDb.pets || []).filter(p => gerencia(p.ong_id));
+    const matches = (appDb.matches || []).filter(m => gerencia(m.animal && m.animal.ong_id));
 
     // CORREÇÃO CRÍTICA: inclui pendente, termo_enviado e termo_assinado no funil ativo da ONG!
     const emAndamento = matches.filter(m => ['pendente', 'termo_enviado', 'termo_assinado'].includes(m.status));
@@ -151,7 +154,7 @@ async function loadDashboard() {
         listPending.innerHTML += `
           <div class="card" style="padding:14px;margin-bottom:12px;border:1.5px solid ${isSigned ? '#6EE7B7' : 'var(--border)'};" id="c-${m.id}">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-              <img src="${m.petImg}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0;">
+              <img src="${escapeHtml(m.petImg)}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0;">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:800;font-size:15px;color:var(--text-1);">${escapeHtml(m.userName || 'Adotante')}</div>
                 <div style="font-size:12px;color:var(--text-2);">Pet: <strong style="color:var(--primary);">${escapeHtml(m.petName)}</strong> • ${escapeHtml(m.date || 'Hoje')}</div>
@@ -160,10 +163,10 @@ async function loadDashboard() {
             </div>
             ${statusHint}
             <div style="display:flex;gap:6px;">
-              <button class="btn btn-outline" onclick="enviarTermo('${m.id}')" style="padding:9px 8px;font-size:11.5px;flex:1.15;background:#FAF5FF;border-color:#D8B4FE;color:#6B21A8;font-weight:700;">
-                ${isSent || isSigned ? '📋 Reenviar Termo' : '📋 Enviar Termo'}
+              <button class="btn btn-outline" onclick="enviarTermo('${m.id}')" ${m.status !== 'pendente' ? 'disabled' : ''} title="${m.status !== 'pendente' ? 'O termo já foi enviado' : 'Enviar o termo para o adotante'}" style="padding:9px 8px;font-size:11.5px;flex:1.15;background:#FAF5FF;border-color:#D8B4FE;color:#6B21A8;font-weight:700;${m.status !== 'pendente' ? 'opacity:0.5;cursor:not-allowed;' : ''}">
+                ${isSent || isSigned ? '📋 Termo Enviado' : '📋 Enviar Termo'}
               </button>
-              <button class="btn btn-primary" onclick="setStatus('${m.id}', 'aprovado')" style="padding:9px 8px;font-size:11.5px;flex:1;background:${isSigned ? '#059669' : 'var(--primary)'};border:none;">
+              <button class="btn btn-primary" onclick="setStatus('${m.id}', 'aprovado')" ${isSigned ? '' : 'disabled'} title="${isSigned ? 'Aprovar a adoção' : 'Aguardando a assinatura do termo pelo adotante'}" style="padding:9px 8px;font-size:11.5px;flex:1;background:${isSigned ? '#059669' : 'var(--primary)'};border:none;${isSigned ? '' : 'opacity:0.5;cursor:not-allowed;'}">
                 ✓ Aprovar
               </button>
               <button class="btn btn-outline" onclick="setStatus('${m.id}', 'rejeitado')" style="padding:9px 8px;font-size:11.5px;flex:0.85;color:#DC2626;border-color:#FECACA;">
@@ -182,7 +185,7 @@ async function loadDashboard() {
       const isAdotado = p.status === 'adotado';
       pCont.innerHTML += `
         <div class="card" style="display:flex;gap:12px;padding:12px;margin-bottom:10px;align-items:center;${isAdotado ? 'opacity:0.7;' : ''}">
-          <img src="${p.img}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:60px;height:60px;border-radius:12px;object-fit:cover;flex-shrink:0;">
+          <img src="${escapeHtml(p.img)}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:60px;height:60px;border-radius:12px;object-fit:cover;flex-shrink:0;">
           <div style="flex:1;min-width:0;">
             <h3 style="font-size:15px;font-weight:800;margin-bottom:2px;">${escapeHtml(p.name)}</h3>
             <p style="font-size:12px;color:var(--text-2);margin-bottom:6px;">${escapeHtml(p.breed)} • ${escapeHtml(p.age)} • ${escapeHtml(p.size || 'Médio')}</p>
@@ -205,7 +208,7 @@ async function loadDashboard() {
       aprovados.slice().reverse().forEach(m => {
         dCont.innerHTML += `
           <div class="card" style="display:flex;gap:12px;padding:14px;margin-bottom:10px;align-items:center;background:#F0FDF4;border:1px solid #BBF7D0;">
-            <img src="${m.petImg}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:52px;height:52px;border-radius:12px;object-fit:cover;">
+            <img src="${escapeHtml(m.petImg)}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:52px;height:52px;border-radius:12px;object-fit:cover;">
             <div style="flex:1;">
               <div style="font-weight:800;font-size:14px;color:#15803D;">${escapeHtml(m.petName)} — Adoção Aprovada! 🎉</div>
               <div style="font-size:12px;color:#166534;">Tutor(a): <strong>${escapeHtml(m.userName)}</strong></div>
@@ -218,77 +221,36 @@ async function loadDashboard() {
   } catch (e) { console.error(e); }
 }
 
+// Envia o Termo de Adoção pela rota dedicada (POST /api/matches/{id}/enviar-termo):
+// o servidor valida o dono do animal e a máquina de estados e registra o termo no chat.
 async function enviarTermo(matchId) {
   try {
-    if (!appDb) appDb = await loadDb();
-    const m = (appDb.matches || []).find(x => String(x.id) === String(matchId));
-    if (m) {
-      m.status = 'termo_enviado';
-      m.termoEnviado = true;
-      m.termoEnviadoEm = new Date().toISOString();
-
-      const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      if (!appDb.chats) appDb.chats = [];
-
-      const alreadyHasTerm = appDb.chats.some(c => String(c.matchId) === String(matchId) && (c.isTermo || (c.text && c.text.includes('[TERMO DE ADOÇÃO RESPONSÁVEL]'))));
-      if (!alreadyHasTerm) {
-        appDb.chats.push({
-          matchId: String(matchId),
-          sender: 'ong',
-          text: `Olá, ${m.userName}! Disponibilizamos o Termo Oficial de Adoção Responsável para o(a) ${m.petName}. Clique no cartão abaixo para ler e assinar digitalmente! 🐾📋`,
-          time: time
-        });
-        appDb.chats.push({
-          matchId: String(matchId),
-          sender: 'ong',
-          text: `📄 [TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de ${m.petName}.`,
-          isTermo: true,
-          petId: m.petId,
-          petName: m.petName,
-          petImg: m.petImg,
-          time: time
-        });
-      }
-
-      await saveDb(appDb);
-      await loadDashboard();
-      if (window.PatinhasAPI) PatinhasAPI.showToast('success', `Termo enviado para ${m.userName} no chat!`);
-    }
+    const res = await PatinhasAPI.enviarTermo(matchId);
+    invalidateDbCache();
+    await loadDashboard();
+    const nome = res && res.match ? res.match.userName : 'o adotante';
+    showApiToast('success', `Termo enviado para ${nome} no chat!`);
   } catch (e) {
-    console.error(e);
+    showApiToast('error', e.message || 'Não foi possível enviar o termo.');
   }
 }
 
+// Aprova ou recusa pela rota dedicada (PATCH /api/matches/{id}/status). Na aprovação o servidor
+// transfere a custódia, registra a adoção no prontuário, concede o marco e o código de indicação.
 async function setStatus(matchId, status) {
   try {
-    if (!appDb) appDb = await loadDb();
-    const m = (appDb.matches || []).find(x => String(x.id) === String(matchId));
-    if (m) {
-      m.status = status;
-      const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      if (!appDb.chats) appDb.chats = [];
-
-      if (status === 'aprovado') {
-        const pet = (appDb.pets || []).find(p => String(p.id) === String(m.petId));
-        if (pet) pet.status = 'adotado';
-        appDb.chats.push({
-          matchId: String(matchId),
-          sender: 'ong',
-          text: `🎉 Parabéns, ${m.userName}! A adoção de ${m.petName} foi OFICIALMENTE APROVADA pela ONG! Seu Certificado Digital de Guarda Responsável já está liberado! 🐾❤️`,
-          time: time
-        });
-      } else if (status === 'rejeitado') {
-        const pet = (appDb.pets || []).find(p => String(p.id) === String(m.petId));
-        if (pet) pet.status = 'disponivel';
-      }
-
-      await saveDb(appDb);
-      await loadDashboard();
-      if (status === 'aprovado' && window.PatinhasAPI) {
-        PatinhasAPI.showToast('success', `Adoção de ${m.petName} aprovada! 🎉`);
-      }
+    const res = await PatinhasAPI.atualizarStatusMatch(matchId, status);
+    invalidateDbCache();
+    await loadDashboard();
+    if (status === 'aprovado') {
+      const petName = res && res.match ? res.match.petName : 'pet';
+      showApiToast('success', `Adoção de ${petName} aprovada! 🎉`);
+    } else {
+      showApiToast('success', 'Solicitação recusada.');
     }
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    showApiToast('error', e.message || 'Não foi possível atualizar o processo.');
+  }
 }
 
 function showTab(tab) {

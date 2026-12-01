@@ -105,7 +105,7 @@ async function initContrato() {
         const resolvedPetId = (currentMatch ? currentMatch.petId : petId);
         currentPet = (json.pets || []).find(p => p.id == resolvedPetId);
 
-        const userName = (currentMatch ? currentMatch.userName : '') || localStorage.getItem('userName') || 'Lucas Aprígio';
+        const userName = (currentMatch ? currentMatch.userName : '') || localStorage.getItem('userName') || 'Adotante';
         const petName = (currentMatch ? currentMatch.petName : '') || (currentPet ? currentPet.name : 'Pet');
         const petImg = (currentMatch ? currentMatch.petImg : '') || (currentPet ? currentPet.img : 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=100&q=80');
         const petDesc = currentPet ? `${currentPet.breed} • ${currentPet.age} • ${currentPet.ong || 'ONG Patinhas'}` : 'ONG Patinhas';
@@ -135,59 +135,27 @@ async function assinar() {
 
     try {
         const authUser = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
-        const signerName = (authUser && authUser.nome) || (currentMatch && currentMatch.userName) || localStorage.getItem('userName') || 'Adotante Patinhas';
-        let signedViaApi = false;
+        const signerName = (authUser && authUser.nome) || (currentMatch && currentMatch.userName) || localStorage.getItem('userName') || '';
 
-        if (matchId && window.PatinhasAPI && PatinhasAPI.getAuthToken()) {
-            try {
-                const resp = await PatinhasAPI.assinarTermo(matchId, signerName);
-                if (resp && resp.hash_integridade_sha256) {
-                    localStorage.setItem('termoHash_' + matchId, resp.hash_integridade_sha256);
-                }
-                signedViaApi = true;
-            } catch (apiErr) {
-                if (apiErr.status && apiErr.status < 500) {
-                    alert('⚠️ ' + (apiErr.message || 'Não foi possível assinar este termo.'));
-                    btn.disabled = false;
-                    btn.innerHTML = '✍️ Assinar Digitalmente';
-                    return;
-                }
-            }
+        if (!matchId || !window.PatinhasAPI || !(await PatinhasAPI.ensureAuth())) {
+            btn.disabled = false;
+            btn.innerHTML = '✍️ Assinar Digitalmente';
+            return;
         }
 
-        if (!signedViaApi) {
-            if(!currentDb) currentDb = await loadDb();
-            const json = currentDb;
-            const nowIso = new Date().toISOString();
-            const localDigest = window.PatinhasAPI && PatinhasAPI.sha256Hex
-                ? await PatinhasAPI.sha256Hex(`${matchId}:${signerName}:${nowIso}`)
-                : '';
-
-            if(currentMatch) {
-                currentMatch.status = 'termo_assinado';
-                currentMatch.termoAssinado = true;
-                currentMatch.termoAssinadoEm = nowIso;
-                currentMatch.hash_integridade_sha256 = localDigest;
-            } else if(matchId) {
-                const m = (json.matches || []).find(x => x.id == matchId);
-                if(m) {
-                    m.status = 'termo_assinado';
-                    m.termoAssinado = true;
-                    m.termoAssinadoEm = nowIso;
-                    m.hash_integridade_sha256 = localDigest;
-                }
+        // A assinatura só vale quando registrada pelo servidor (POST /api/matches/{id}/assinar-termo),
+        // que valida o adotante titular, a etapa do processo e grava o selo SHA-256.
+        try {
+            const resp = await PatinhasAPI.assinarTermo(matchId, signerName);
+            if (resp && resp.hash_integridade_sha256) {
+                localStorage.setItem('termoHash_' + matchId, resp.hash_integridade_sha256);
             }
-
-            if(matchId) {
-                if(!json.chats) json.chats = [];
-                json.chats.push({
-                    matchId: matchId,
-                    sender: 'user',
-                    text: `✍️ Termo de Adoção Responsável assinado digitalmente com sucesso! (Selo SHA-256: ${localDigest.slice(0, 12)}...)`,
-                    time: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})
-                });
-            }
-            await saveDb(json);
+            invalidateDbCache();
+        } catch (apiErr) {
+            alert('⚠️ ' + (apiErr.message || 'Não foi possível assinar este termo. Verifique a conexão e tente novamente.'));
+            btn.disabled = false;
+            btn.innerHTML = '✍️ Assinar Digitalmente';
+            return;
         }
 
         localStorage.setItem('termoAssinado_' + matchId, 'true');

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Somente no build de DEBUG (app-debug.apk): permite HTTP para testar o app num celular real
+  apontando para o backend local na mesma rede Wi-Fi (ex.: http://192.168.0.10:3000).
+  O build de release continua usando src/main/res/xml/network_security_config.xml (HTTP bloqueado).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

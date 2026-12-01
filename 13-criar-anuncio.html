@@ -166,70 +166,32 @@ async function publicarPet() {
   btn.disabled = true;
   btn.textContent = '⏳ Gravando no servidor e prontuário...';
 
+  // Registro único pela rota POST /api/resgates: o servidor cria o animal, a custódia inicial
+  // e o prontuário com a cadeia SHA-256. Nada é gravado só no aparelho.
+  if (!window.PatinhasAPI || !(await PatinhasAPI.ensureAuth())) return;
   try {
-    const db = await loadDb();
-    if (!db.pets) db.pets = [];
-    const newId = db.pets.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0) + 1;
-
-    const newPet = {
-      id: newId,
-      name: nome,
-      nome: nome,
-      species: especie,
-      especie: especie,
-      breed: raca,
-      raca: raca,
-      age: idade,
-      idade: idade,
-      size: porte,
-      porte: porte,
-      gender: sexo,
-      sexo: sexo,
-      dist: '2km • Natal/RN',
-      ong: 'ONG Patinhas Natal',
-      status: 'disponivel',
-      matchScore: 98,
-      img: selectedPhotoUrl,
-      foto_url: selectedPhotoUrl,
-      about: desc,
+    await PatinhasAPI.cadastrarResgate({
+      nome,
+      especie,
+      raca,
+      idade,
+      porte,
+      sexo,
       descricao: desc,
+      foto_url: selectedPhotoUrl,
       local_resgate: localResgate,
       condicao_inicial: condicaoInicial,
       peso_atual_kg: peso,
-      vacinado: vacinado,
-      castrado: castrado,
-      vermifugado: vermifugado
-    };
-
-    // Tenta registrar diretamente via API REST (se token estiver presente)
-    if (window.PatinhasAPI && PatinhasAPI.getAuthToken()) {
-      try {
-        await PatinhasAPI.cadastrarResgate({
-          nome,
-          especie,
-          raca,
-          idade,
-          porte,
-          sexo,
-          descricao: desc,
-          foto_url: selectedPhotoUrl,
-          local_resgate: localResgate,
-          condicao_inicial: condicaoInicial,
-          peso_atual_kg: peso,
-          castrado: castrado ? 1 : 0,
-          vacinado: vacinado ? 1 : 0,
-          vermifugado: vermifugado ? 1 : 0,
-          status: 'disponivel'
-        });
-      } catch (_) {}
-    }
-
-    db.pets.unshift(newPet);
-    await saveDb(db);
-
+      castrado: castrado ? 1 : 0,
+      vacinado: vacinado ? 1 : 0,
+      vermifugado: vermifugado ? 1 : 0,
+      status: 'disponivel'
+    });
+    invalidateDbCache();
     window.location.href = '15-painel-ong.html';
   } catch (e) {
     console.error(e);
+    showApiToast('error', e.message || 'Não foi possível publicar o pet. Verifique a conexão e tente novamente.');
     btn.disabled = false;
     btn.textContent = '🐾 Publicar Pet no Catálogo';
   }
