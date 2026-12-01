@@ -12,10 +12,11 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "body-parser": "^2.3.0",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "localtunnel": "^2.0.2"
+    "express": "^5.2.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }
