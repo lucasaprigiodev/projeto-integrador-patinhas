@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS adocoes_matches (
     assinatura_digital TEXT,
     termo_assinado_em DATETIME,
     hash_integridade_sha256 TEXT,
+    questionario_json TEXT,
     data_match TEXT NOT NULL,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (animal_id) REFERENCES animais(id) ON DELETE CASCADE,
