@@ -87,14 +87,23 @@ app.use(express.json({ limit: '15mb' }));
 // Chave secreta segura para assinatura de tokens JWT (HMAC-SHA256)
 // Armazenada de forma persistente em arquivo local (.jwt_secret) para manter a sessão válida entre reinícios
 const JWT_SECRET_FILE = path.join(__dirname, '.jwt_secret');
+// Segredos que já foram públicos (o default de exemplo e o .jwt_secret que chegou a ser versionado
+// no repositório, identificado só pelo SHA-256) nunca são aceitos: o servidor gera um novo.
+const SEGREDOS_JWT_VAZADOS_SHA256 = new Set([
+  '8298420e510ff949e9b6601c5797e3584e9cd5d0d2f9d60f7c09fbd33d63a304'
+]);
+function isSegredoJwtVazado(secret) {
+  if (!secret || secret === 'patinhas_ifrn_jwt_secret_key_2026') return true;
+  return SEGREDOS_JWT_VAZADOS_SHA256.has(crypto.createHash('sha256').update(String(secret).trim()).digest('hex'));
+}
 function getOrCreateJwtSecret() {
-  if (process.env.JWT_SECRET && process.env.JWT_SECRET !== 'patinhas_ifrn_jwt_secret_key_2026') {
+  if (process.env.JWT_SECRET && !isSegredoJwtVazado(process.env.JWT_SECRET)) {
     return process.env.JWT_SECRET;
   }
   try {
     if (fs.existsSync(JWT_SECRET_FILE)) {
       const saved = fs.readFileSync(JWT_SECRET_FILE, 'utf8').trim();
-      if (saved.length >= 32 && saved !== 'patinhas_ifrn_jwt_secret_key_2026') {
+      if (saved.length >= 32 && !isSegredoJwtVazado(saved)) {
         return saved;
       }
     }
