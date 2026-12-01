@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Mensagens · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
   
@@ -54,84 +54,114 @@
 <script src="db.js"></script>
 <script>
 let allMatches = [];
-let allChats = [];
+let allPets = [];
+
+const STATUS_INFO = {
+    pendente:       { secao: 'andamento', rotulo: '⏳ Em análise',        estilo: 'background:#FFF7ED;color:#9A3412;' },
+    termo_enviado:  { secao: 'andamento', rotulo: '📋 Termo para assinar', estilo: 'background:#FAF5FF;color:#6B21A8;' },
+    termo_assinado: { secao: 'andamento', rotulo: '✍️ Termo assinado',     estilo: 'background:#EFF6FF;color:#1E40AF;' },
+    aprovado:       { secao: 'acompanhamento', rotulo: '🏠 Adotado',       estilo: 'background:#ECFDF5;color:#065F46;' },
+    rejeitado:      { secao: 'encerradas', rotulo: 'Não aprovado',         estilo: 'background:#F1F5F9;color:#475569;' }
+};
+const SECOES = [
+    { id: 'andamento', titulo: 'Pedidos em andamento' },
+    { id: 'acompanhamento', titulo: 'Acompanhamento pós-adoção' },
+    { id: 'encerradas', titulo: 'Encerradas' }
+];
+
+function emojiEspecie(petId) {
+    const pet = allPets.find(p => String(p.id) === String(petId));
+    const esp = String((pet && (pet.especie || pet.species)) || '').toLowerCase();
+    if (esp.startsWith('gat')) return '🐱';
+    if (esp.startsWith('cach') || esp.startsWith('cão') || esp.startsWith('cao')) return '🐶';
+    return '🐾';
+}
+
+function souOng() {
+    const u = getAuthUser();
+    return Boolean(u && (u.perfil === 'ong' || u.perfil === 'protetor' || u.perfil === 'admin'));
+}
+
+function temNaoLida(m) {
+    const u = getAuthUser();
+    const msgs = Array.isArray(m.messages) ? m.messages : [];
+    if (!u || msgs.length === 0) return false;
+    const ultima = msgs[msgs.length - 1];
+    if (String(ultima.remetente_id) === String(u.id)) return false;
+    return Number(ultima.id || 0) > getUltimaLida(m.id);
+}
+
+function ultimaAtividade(m) {
+    const msgs = Array.isArray(m.messages) ? m.messages : [];
+    return msgs.length ? Number(msgs[msgs.length - 1].id || 0) * 1e6 + Number(m.id) : Number(m.id);
+}
+
+function itemConversa(m) {
+    const info = STATUS_INFO[m.status] || STATUS_INFO.pendente;
+    const msgs = Array.isArray(m.messages) ? m.messages : [];
+    const ultima = msgs[msgs.length - 1];
+    const lastMsg = ultima ? (ultima.text || ultima.texto || '') : 'Pedido de adoção enviado 🐾';
+    const lastTime = ultima && ultima.time ? ultima.time : '';
+    const titulo = souOng() ? (m.userName || 'Adotante') : (m.ongName || 'ONG Patinhas');
+    const naoLida = temNaoLida(m);
+    const apagada = m.status === 'rejeitado' ? 'opacity:0.65;' : '';
+    return `
+        <a href="10-chat-mensagem.html?matchId=${encodeURIComponent(m.id)}&petId=${encodeURIComponent(m.petId || '')}" style="display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);text-decoration:none;color:inherit;${apagada}">
+            <div style="position:relative;flex-shrink:0;">
+              <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#FF6B35,#E8590C);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(255,107,53,0.25);border:2px solid white;">
+                <span style="font-size:24px;">${emojiEspecie(m.petId)}</span>
+              </div>
+              <img src="${escapeHtml(m.petImg)}" alt="" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;border-radius:50%;border:2px solid white;object-fit:cover;box-shadow:0 2px 4px rgba(0,0,0,0.2);">
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:2px;">
+                <span style="font-weight:${naoLida ? 800 : 700};font-size:15px;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(titulo)}</span>
+                <span style="font-size:11px;color:var(--text-3);flex-shrink:0;">${escapeHtml(lastTime)}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+                <span style="font-size:12px;font-weight:700;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.petName)}</span>
+                <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;flex-shrink:0;${info.estilo}">${escapeHtml(info.rotulo)}</span>
+              </div>
+              <p style="font-size:13px;color:${naoLida ? 'var(--text-1)' : 'var(--text-2)'};font-weight:${naoLida ? 600 : 400};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;">${escapeHtml(lastMsg)}</p>
+            </div>
+            ${naoLida ? '<div aria-label="Mensagem não lida" style="width:9px;height:9px;background:var(--primary);border-radius:50%;flex-shrink:0;"></div>' : ''}
+        </a>`;
+}
 
 function renderMatchesList(matchesToRender) {
     const listArea = document.getElementById('chatListContainer');
-    listArea.innerHTML = '';
-    
     if (matchesToRender.length === 0) {
         listArea.innerHTML = '<p style="text-align:center;color:var(--text-3);padding:30px 10px;font-size:13px;">Nenhuma conversa encontrada com esse nome.</p>';
         return;
     }
-
-    const lastMId = localStorage.getItem('lastMatchId');
-    const lastPId = localStorage.getItem('lastPetId');
-
-    // Ordenação inteligente: o último match/interação recente fica no topo da lista
-    const sorted = matchesToRender.slice().sort((a, b) => {
-        const isALast = (lastMId && String(a.id) === String(lastMId)) || (lastPId && String(a.petId) === String(lastPId));
-        const isBLast = (lastMId && String(b.id) === String(lastMId)) || (lastPId && String(b.petId) === String(lastPId));
-        if (isALast) return 1;
-        if (isBLast) return -1;
-        return (Number(a.id) || 0) - (Number(b.id) || 0);
-    });
-
-    sorted.reverse().forEach(m => {
-        const petChats = allChats.filter(c => String(c.matchId) === String(m.id));
-        const lastMsg = petChats.length > 0 ? petChats[petChats.length - 1].text : 'Conversa de adoção iniciada 🐾';
-        const lastTime = petChats.length > 0 && petChats[petChats.length - 1].time ? petChats[petChats.length - 1].time : 'recente';
-        
-        listArea.innerHTML += `
-        <a href="10-chat-mensagem.html?matchId=${encodeURIComponent(m.id)}&petId=${encodeURIComponent(m.petId || '')}" style="display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);text-decoration:none;color:inherit;">
-            <div style="position:relative;flex-shrink:0;">
-              <!-- Ícone Oficial da ONG Patinhas -->
-              <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#FF6B35,#E8590C);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(255,107,53,0.25);border:2px solid white;">
-                <span style="font-size:24px;">🐾</span>
-              </div>
-              <!-- Miniatura do Pet em Adoção -->
-              <img src="${escapeHtml(m.petImg)}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;border-radius:50%;border:2px solid white;object-fit:cover;box-shadow:0 2px 4px rgba(0,0,0,0.2);">
-            </div>
-            <div style="flex:1;min-width:0;">
-              <div style="display:flex;justify-content:space-between;margin-bottom:2px;">
-                <span style="font-weight:800;font-size:15px;color:var(--text-1);">${escapeHtml(m.ongName || 'ONG Patinhas')}</span>
-                <span style="font-size:11px;color:var(--text-3);">${escapeHtml(lastTime)}</span>
-              </div>
-              <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:2px;">Adoção de ${escapeHtml(m.petName)} 🐶</div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                ${m.status === 'termo_assinado' ? '<span style="font-size:10px;font-weight:700;background:#ECFDF5;color:#065F46;padding:2px 6px;border-radius:6px;flex-shrink:0;">✍️ Assinado</span>' : (m.status === 'termo_enviado' ? '<span style="font-size:10px;font-weight:700;background:#FAF5FF;color:#6B21A8;padding:2px 6px;border-radius:6px;flex-shrink:0;">📋 Termo</span>' : '')}
-                <p style="font-size:13px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;">
-                  ${escapeHtml(lastMsg)}
-                </p>
-              </div>
-            </div>
-            <div style="width:8px;height:8px;background:var(--primary);border-radius:50%;flex-shrink:0;"></div>
-        </a>`;
-    });
+    const ordenadas = matchesToRender.slice().sort((a, b) => ultimaAtividade(b) - ultimaAtividade(a));
+    listArea.innerHTML = SECOES.map(secao => {
+        const itens = ordenadas.filter(m => (STATUS_INFO[m.status] || STATUS_INFO.pendente).secao === secao.id);
+        if (itens.length === 0) return '';
+        return `<h2 style="font-size:12px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:0.6px;margin:14px 0 2px;">${secao.titulo}</h2>` + itens.map(itemConversa).join('');
+    }).join('');
 }
 
 function filterChats() {
     const q = (document.getElementById('chatSearchInput').value || '').toLowerCase().trim();
-    if(!q) {
-        renderMatchesList(allMatches);
-        return;
-    }
-    const filtered = allMatches.filter(m => (m.petName || '').toLowerCase().includes(q));
-    renderMatchesList(filtered);
+    if (!q) return renderMatchesList(allMatches);
+    renderMatchesList(allMatches.filter(m =>
+        (m.petName || '').toLowerCase().includes(q) ||
+        (m.ongName || '').toLowerCase().includes(q) ||
+        (souOng() && (m.userName || '').toLowerCase().includes(q))));
 }
 
 async function loadChats() {
     try {
         const db = await loadDb(true);
         allMatches = db.matches || [];
-        allChats = db.chats || [];
+        allPets = db.pets || [];
         const listArea = document.getElementById('chatListContainer');
         const banner = document.getElementById('matchAlertBanner');
-        
-        // Update badge
+
         const badge = document.getElementById('chatCountBadge');
-        if (badge) badge.innerText = `${allMatches.length} ${allMatches.length === 1 ? 'conversa' : 'conversas'}`;
-        
+        if (badge) badge.textContent = `${allMatches.length} ${allMatches.length === 1 ? 'conversa' : 'conversas'}`;
+
         if (allMatches.length === 0) {
             banner.style.display = 'none';
             listArea.innerHTML = `
@@ -139,7 +169,7 @@ async function loadChats() {
                 <div style="font-size:50px;margin-bottom:12px;">🐾</div>
                 <h3 style="font-size:18px;font-weight:700;margin-bottom:6px;">Nenhuma conversa ainda</h3>
                 <p style="font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:20px;">
-                  Você ainda não deu match com nenhum animal.<br>Curta os pets para iniciar uma conversa com a ONG!
+                  As conversas começam quando você envia um pedido de adoção.<br>Curta os pets e toque em "Quero adotar" quando se sentir pronto(a)!
                 </p>
                 <a href="05-home-swipe.html" class="btn btn-primary" style="display:inline-block;padding:12px 24px;font-size:14px;border-radius:12px;text-decoration:none;">
                   Descobrir Pets ❤️
@@ -148,35 +178,35 @@ async function loadChats() {
             return;
         }
 
-        // Exibe o banner do match mais recente (priorizando o último like registrado no localStorage)
-        const lastMId = localStorage.getItem('lastMatchId');
-        const lastPId = localStorage.getItem('lastPetId');
-        let latest = null;
-
-        if (lastMId) {
-            latest = allMatches.find(m => String(m.id) === String(lastMId));
-        }
-        if (!latest && lastPId) {
-            latest = allMatches.find(m => String(m.petId) === String(lastPId));
-        }
-        if (!latest && allMatches.length > 0) {
-            latest = allMatches[allMatches.length - 1];
-        }
-
-        if (latest) {
+        // Banner só para quem tem um pedido aguardando ação (pendente ou termo para assinar)
+        const aguardando = souOng()
+            ? allMatches.filter(m => m.status === 'pendente' || m.status === 'termo_assinado')
+            : allMatches.filter(m => m.status === 'termo_enviado' || m.status === 'pendente');
+        const destaque = aguardando.sort((a, b) => ultimaAtividade(b) - ultimaAtividade(a))[0];
+        if (destaque) {
+            const titulo = document.getElementById('matchBannerTitle');
+            const sub = document.getElementById('matchBannerSub');
+            if (souOng()) {
+                titulo.textContent = `${aguardando.length} ${aguardando.length === 1 ? 'pedido aguarda' : 'pedidos aguardam'} sua análise`;
+                sub.textContent = `Mais recente: ${destaque.userName || 'Adotante'} quer adotar ${destaque.petName}.`;
+            } else if (destaque.status === 'termo_enviado') {
+                titulo.textContent = `Termo de ${destaque.petName} pronto para assinar`;
+                sub.textContent = 'Abra a conversa para ler e assinar o termo de adoção.';
+            } else {
+                titulo.textContent = `Pedido para ${destaque.petName} em análise`;
+                sub.textContent = 'A ONG vai responder por aqui. Você pode mandar uma mensagem.';
+            }
             banner.style.display = 'flex';
-            document.getElementById('matchBannerTitle').innerText = `Match com ${latest.petName}!`;
-            document.getElementById('matchBannerSub').innerText = `Você e ${latest.petName} se conectaram. Diga olá!`;
             banner.style.cursor = 'pointer';
-            banner.onclick = () => { 
-                window.location.href = `10-chat-mensagem.html?matchId=${encodeURIComponent(latest.id)}&petId=${encodeURIComponent(latest.petId || '')}`; 
+            banner.onclick = () => {
+                window.location.href = `10-chat-mensagem.html?matchId=${encodeURIComponent(destaque.id)}&petId=${encodeURIComponent(destaque.petId || '')}`;
             };
         } else {
             banner.style.display = 'none';
         }
 
         const q = (document.getElementById('chatSearchInput')?.value || '').trim();
-        if(!q) renderMatchesList(allMatches);
+        if (!q) renderMatchesList(allMatches);
         else filterChats();
     } catch(e) { console.error(e); }
 }

@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Match! · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -32,13 +32,13 @@
   <div style="height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:32px 24px;position:relative;overflow:hidden;box-sizing:border-box;">
 
     <!-- Círculos decorativos de fundo -->
-    <div style="position:absolute;width:340px;height:340px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.15);top:46%;left:50%;transform:translate(-50%,-50%);animation:pulseRing 4s infinite ease-in-out;pointer-events:none;"></div>
-    <div style="position:absolute;width:220px;height:220px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.22);top:46%;left:50%;transform:translate(-50%,-50%);animation:pulseRing 4s infinite 0.7s ease-in-out;pointer-events:none;"></div>
+    <div style="position:absolute;width:min(340px,86vw);height:min(340px,86vw);border-radius:50%;border:1.5px solid rgba(255,255,255,0.15);top:46%;left:50%;transform:translate(-50%,-50%);animation:pulseRing 4s infinite ease-in-out;pointer-events:none;"></div>
+    <div style="position:absolute;width:min(220px,56vw);height:min(220px,56vw);border-radius:50%;border:1.5px solid rgba(255,255,255,0.22);top:46%;left:50%;transform:translate(-50%,-50%);animation:pulseRing 4s infinite 0.7s ease-in-out;pointer-events:none;"></div>
 
     <div id="matchContent" style="opacity:0;transform:scale(0.8);transition:all 0.5s cubic-bezier(0.34,1.56,0.64,1);position:relative;z-index:10;width:100%;max-width:340px;">
       
-      <p style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:800;margin:0 0 6px 0;letter-spacing:3px;text-transform:uppercase;">É UM</p>
-      <h1 style="font-size:48px;font-weight:900;color:white;letter-spacing:-2px;margin:0 0 8px 0;line-height:1;">MATCH! 🎉</h1>
+      <p id="matchEyebrow" style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:800;margin:0 0 6px 0;letter-spacing:3px;text-transform:uppercase;">PEDIDO</p>
+      <h1 id="matchTitle" style="font-size:clamp(34px,11vw,48px);font-weight:900;color:white;letter-spacing:-2px;margin:0 0 8px 0;line-height:1;">ENVIADO! 🎉</h1>
       <p id="matchSubText" style="color:rgba(255,255,255,0.95);font-size:16px;font-weight:700;margin:0 0 8px 0;">Você e seu pet se conectaram!</p>
       
       <!-- Detalhes do Pet em Badge (Clicável para expandir perfil) -->
@@ -62,7 +62,7 @@
                 const cName = localStorage.getItem('lastPetName');
                 if (cName) {
                   const s = document.getElementById('matchSubText');
-                  if (s) s.innerText = 'Você e ' + cName + ' se conectaram!';
+                  if (s) s.innerText = 'Seu pedido para adotar ' + cName + ' foi enviado!';
                 }
               } catch(_) {}
             })();
@@ -82,8 +82,8 @@
       </div>
 
       <!-- Botões de Ação -->
-      <button type="button" onclick="goToChat()" class="btn" style="background:white;color:var(--primary);font-weight:800;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,0.18);width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:none;cursor:pointer;padding:15px;border-radius:14px;transition:transform 0.2s, box-shadow 0.2s;">
-        <span>💬</span> Mandar mensagem
+      <button type="button" id="btnPrimario" onclick="goToChat()" class="btn" style="background:white;color:var(--primary);font-weight:800;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,0.18);width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:none;cursor:pointer;padding:15px;border-radius:14px;transition:transform 0.2s, box-shadow 0.2s;">
+        <span id="btnPrimarioIcone">💬</span> <span id="btnPrimarioTexto">Falar com a ONG</span>
       </button>
 
       <button type="button" onclick="goToPetProfile()" class="btn" style="background:rgba(255,255,255,0.18);color:white;border:1.5px solid rgba(255,255,255,0.6);margin-top:10px;font-weight:700;font-size:14px;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:14px;cursor:pointer;transition:background 0.2s;">
@@ -91,7 +91,7 @@
       </button>
 
       <a href="05-home-swipe.html" onclick="event.preventDefault(); window.location.replace('05-home-swipe.html');" class="btn" style="background:transparent;color:white;border:2px solid rgba(255,255,255,0.7);margin-top:10px;font-weight:700;width:100%;text-decoration:none;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:14px;box-sizing:border-box;">
-        Continuar vendo pets
+        Continuar descobrindo
       </a>
     </div>
   </div>
@@ -135,8 +135,34 @@ function sanitizePetUrl(url, pId) {
 }
 
 const urlParams = new URLSearchParams(window.location.search);
-let matchId = urlParams.get('matchId') || localStorage.getItem('lastMatchId');
+// modo=favorito: o usuário só curtiu o pet no swipe (nenhum pedido foi criado).
+// Sem modo: tela de "pedido enviado", exige um matchId real vindo da API.
+const MODO_FAVORITO = urlParams.get('modo') === 'favorito';
+let matchId = MODO_FAVORITO ? null : (urlParams.get('matchId') || localStorage.getItem('lastMatchId'));
 let petId = urlParams.get('petId') || localStorage.getItem('lastPetId');
+
+function textoSubtitulo(nome) {
+  if (!nome) return MODO_FAVORITO ? 'Você curtiu este pet! ❤️' : 'Seu pedido de adoção foi enviado à ONG.';
+  return MODO_FAVORITO
+    ? `Você curtiu ${nome}! ❤️ Quer dar o próximo passo?`
+    : `Seu pedido para adotar ${nome} foi enviado. A ONG vai responder pelo chat.`;
+}
+
+function aplicarModo() {
+  if (MODO_FAVORITO) {
+    document.getElementById('matchEyebrow').textContent = 'VOCÊ CURTIU';
+    document.getElementById('matchTitle').textContent = 'QUE AMOR! ❤️';
+    document.getElementById('btnPrimarioIcone').textContent = '🏠';
+    document.getElementById('btnPrimarioTexto').textContent = 'Quero adotar';
+    document.getElementById('btnPrimario').onclick = goToPedido;
+  }
+  document.getElementById('matchSubText').textContent = textoSubtitulo(localStorage.getItem('lastPetName'));
+}
+
+function goToPedido() {
+  const pId = petId || localStorage.getItem('lastPetId');
+  window.location.href = '07-detalhes-pet.html?id=' + encodeURIComponent(pId || '') + '&pedir=1';
+}
 
 // Som comemorativo com Web Audio API
 function playMatchCelebration() {
@@ -174,9 +200,7 @@ function loadInitialCache() {
   let cachedImg = localStorage.getItem('lastPetImg');
   cachedImg = sanitizePetUrl(cachedImg, petId);
 
-  if (cachedName) {
-    document.getElementById('matchSubText').innerText = `Você e ${cachedName} se conectaram!`;
-  }
+  aplicarModo();
   if (cachedImg) {
     document.getElementById('matchPetImg').src = cachedImg;
   } else if (petId && KNOWN_SAFE_PETS[String(petId)]) {
@@ -201,8 +225,9 @@ async function initMatchDisplay() {
     if (matchId) {
       match = (db.matches || []).find(x => String(x.id) === String(matchId));
     }
-    if (!match && petId) {
-      match = (db.matches || []).find(x => String(x.petId) === String(petId));
+    if (!match && petId && !MODO_FAVORITO) {
+      const uid = String(localStorage.getItem('userId') || '');
+      match = (db.matches || []).find(x => String(x.petId) === String(petId) && String(x.adotante_id || x.userId || '') === uid);
       if (match) {
         matchId = match.id;
         localStorage.setItem('lastMatchId', String(matchId));
@@ -221,22 +246,22 @@ async function initMatchDisplay() {
     }
 
     if (pet) {
-      document.getElementById('matchSubText').innerText = `Você e ${pet.name} se conectaram!`;
+      document.getElementById('matchSubText').textContent = textoSubtitulo(pet.name);
       
       const safeImg = sanitizePetUrl(pet.img, pet.id);
       document.getElementById('matchPetImg').src = safeImg;
       
       if (pet.breed && pet.ong) {
-        document.getElementById('matchPetTag').innerText = `${pet.breed} • ${pet.ong}`;
+        document.getElementById('matchPetTag').textContent = `${pet.breed} • ${pet.ong}`;
       } else if (pet.breed) {
-        document.getElementById('matchPetTag').innerText = `${pet.breed}`;
+        document.getElementById('matchPetTag').textContent = `${pet.breed}`;
       }
 
       localStorage.setItem('lastPetName', pet.name);
       localStorage.setItem('lastPetImg', safeImg);
       localStorage.setItem('lastPetId', String(pet.id));
     } else if (match) {
-      document.getElementById('matchSubText').innerText = `Você e ${match.petName} se conectaram!`;
+      document.getElementById('matchSubText').textContent = textoSubtitulo(match.petName);
       const safeImg = sanitizePetUrl(match.petImg, match.petId);
       document.getElementById('matchPetImg').src = safeImg;
     }
@@ -269,6 +294,7 @@ function goToPetProfile() {
 
 // Navegação direta e rápida para o Chat
 function goToChat() {
+  if (MODO_FAVORITO) return goToPedido();
   const mId = matchId || localStorage.getItem('lastMatchId');
   const pId = petId || localStorage.getItem('lastPetId');
   let target = '10-chat-mensagem.html';

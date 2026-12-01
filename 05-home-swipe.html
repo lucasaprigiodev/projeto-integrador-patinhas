@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Descobrir · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -111,7 +111,7 @@ function setQuickFilter(filterValue, btnEl) {
 
 function resetarVistos() {
   try {
-    localStorage.removeItem('swipedPetIds');
+    clearSwipedPetIds();
     localStorage.removeItem('patinhas_quick_filter');
     if (typeof invalidateDbCache === 'function') invalidateDbCache();
   } catch (_) {}
@@ -123,27 +123,24 @@ function resetarVistos() {
 }
 
 function applyFilterAndRender() {
-  const userSwiped = new Set(JSON.parse(localStorage.getItem('swipedPetIds') || '[]').map(String));
+  const userSwiped = new Set(getSwipedPetIds());
   const authUser = (typeof getAuthUser === 'function') ? getAuthUser() : null;
   const isONG = authUser ? (authUser.perfil === 'ong' || authUser.perfil === 'admin') : (localStorage.getItem('isONG') === 'true');
   try { localStorage.setItem('isONG', isONG ? 'true' : 'false'); } catch (_) {}
-  const currentUserId = authUser ? authUser.id : (JSON.parse(localStorage.getItem('currentUser') || '{}').id || 2);
+  const currentUserId = authUser ? authUser.id : null;
 
-  // Se for ONG no modo preview, ela não deve ter pets ocultados por matches de outros usuários
-  const myMatches = isONG ? [] : ((dbData && dbData.matches) || []).filter(m => {
-    return !m.adopterId || String(m.adopterId) === String(currentUserId);
-  });
+  // Esconde os pets em que o usuário já tem pedido de adoção (só os pedidos DELE, não os de outros)
+  const myMatches = (isONG || !currentUserId) ? [] : ((dbData && dbData.matches) || []).filter(m => String(m.adotante_id || m.userId) === String(currentUserId));
   const matchedIds = new Set(myMatches.map(m => String(m.petId)));
+  // Protetor não vê no swipe os animais que ele mesmo resgatou
+  const ownIds = new Set(currentUserId ? allAvailablePets.filter(p => String(p.ong_id) === String(currentUserId)).map(p => String(p.id)) : []);
 
-  let baseList = allAvailablePets.filter(p => !userSwiped.has(String(p.id)) && !matchedIds.has(String(p.id)));
+  let baseList = allAvailablePets.filter(p => !userSwiped.has(String(p.id)) && !matchedIds.has(String(p.id)) && !ownIds.has(String(p.id)));
 
   // Se todos foram vistos ou não sobrou nenhum, permite rever
   if (baseList.length === 0 && allAvailablePets.length > 0) {
-    baseList = allAvailablePets.filter(p => !matchedIds.has(String(p.id)));
-    if (baseList.length === 0) {
-      baseList = allAvailablePets;
-    }
-    try { localStorage.removeItem('swipedPetIds'); } catch (_) {}
+    baseList = allAvailablePets.filter(p => !matchedIds.has(String(p.id)) && !ownIds.has(String(p.id)));
+    clearSwipedPetIds();
   }
 
   if (activeQuickFilter === 'Cachorro') {
@@ -287,11 +284,7 @@ async function swipeCard(dir) {
   const authUser = (typeof getAuthUser === 'function') ? getAuthUser() : null;
   const isONG = authUser ? (authUser.perfil === 'ong' || authUser.perfil === 'admin') : (localStorage.getItem('isONG') === 'true');
   if (dir === 'right' && isONG) {
-    if (typeof showApiToast === 'function') {
-      showApiToast('error', '⚠️ Modo ONG: Você está na visão do app. Likes de adoção são exclusivos para contas de adotantes!', 4000);
-    } else {
-      alert('⚠️ Modo ONG: Você está na visão do app. Likes de adoção são exclusivos para contas de adotantes!');
-    }
+    showApiToast('error', '⚠️ Modo ONG: você está vendo o app como adotante. Curtidas e pedidos de adoção são só para contas de adotantes.', 4000);
     card.style.transition = 'transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94)';
     card.style.transform = '';
     const likeBadge = card.querySelector('[id^="like-badge"]');
@@ -305,38 +298,17 @@ async function swipeCard(dir) {
   card.style.transform = `translateX(${tx}px) rotate(${dir === 'right' ? 20 : -20}deg)`;
   card.style.opacity = '0';
 
-  const userSwiped = JSON.parse(localStorage.getItem('swipedPetIds') || '[]');
-  if (!userSwiped.includes(String(pet.id))) userSwiped.push(String(pet.id));
-  localStorage.setItem('swipedPetIds', JSON.stringify(userSwiped));
+  addSwipedPetId(pet.id);
 
+  // Curtir = favoritar. O pedido formal de adoção (com questionário) é feito na ficha do pet,
+  // para que um swipe casual não gere trabalho para a ONG nem tire o animal de "disponível".
   if (dir === 'right') {
-    let petImg = pet.img || pet.foto_url || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80';
-    let matchId = null;
-
-    try {
-      const res = await PatinhasAPI.createMatch(pet.id);
-      matchId = res && (res.id || (res.match && res.match.id));
-    } catch (err) {
-      if (err && err.status === 409 && err.data && err.data.match) {
-        matchId = err.data.match.id;
-      } else {
-        console.error('Erro ao criar match via API:', err);
-      }
-    }
-
-    if (!matchId) {
-      if (!dbData) dbData = await loadDb(true);
-      const existingMatch = (dbData.matches || []).find(m => String(m.petId) === String(pet.id));
-      matchId = existingMatch ? existingMatch.id : Date.now().toString();
-    }
-
-    localStorage.setItem('lastMatchId', String(matchId));
+    toggleFavorito(pet.id, true);
     localStorage.setItem('lastPetId', String(pet.id));
-    localStorage.setItem('lastPetImg', petImg);
+    localStorage.setItem('lastPetImg', pet.img || pet.foto_url || '');
     localStorage.setItem('lastPetName', pet.name || pet.nome || 'Pet');
-
     setTimeout(() => {
-      window.location.href = `08-match.html?matchId=${matchId}&petId=${pet.id}`;
+      window.location.href = `08-match.html?modo=favorito&petId=${pet.id}`;
     }, 150);
     return;
   }
@@ -395,6 +367,14 @@ function initDrag() {
 }
 
 loadPets(true);
+
+// Modo tutor: se o usuário acabou de ter uma adoção aprovada, mostra as boas-vindas em "Meus Pets"
+PatinhasAPI.refreshTutorStatus().then(({ tutor, pets }) => {
+  const u = getAuthUser();
+  if (!tutor || !u) return;
+  const naoVistos = pets.filter(p => localStorage.getItem(`patinhas_boasvindas_${u.id}_${p.id}`) !== '1');
+  if (naoVistos.length > 0) window.location.href = '16-meus-pets.html';
+});
 </script>
 </body>
 </html>

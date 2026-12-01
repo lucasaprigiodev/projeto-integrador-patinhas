@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Login · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -115,13 +115,9 @@ async function fazerLogin() {
     showFeedback('success', `✅ Bem-vindo(a), ${res.usuario.nome}! Redirecionando...`);
     btn.textContent = '✅ Autenticado!';
 
-    setTimeout(() => {
-      if (res.usuario.perfil === 'ong' || res.usuario.perfil === 'admin') {
-        window.location.href = '15-painel-ong.html';
-      } else {
-        window.location.href = '05-home-swipe.html';
-      }
-    }, 450);
+    // ONG/Admin vão ao painel; quem já adotou abre em "Meus Pets"; os demais em "Descobrir"
+    const destino = await PatinhasAPI.getHomePageForUser(res.usuario);
+    setTimeout(() => { window.location.href = destino; }, 450);
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Entrar';

@@ -182,7 +182,111 @@ function clearAuthSession() {
     localStorage.removeItem('patinhas_jwt_token');
     localStorage.removeItem('patinhas_user');
     localStorage.removeItem('isONG');
+    // Dados de navegação da conta anterior não podem vazar para a próxima conta no mesmo aparelho
+    ['cached_db', 'lastMatchId', 'lastPetId', 'lastPetImg', 'lastPetName', 'userName', 'userId', 'swipedPetIds'].forEach(k => localStorage.removeItem(k));
   } catch (_) {}
+  _memoryDbCache = null;
+  _lastFetchTimestamp = 0;
+}
+
+// ============================================================================
+// PREFERÊNCIAS POR USUÁRIO (pets já vistos, favoritos, boas-vindas, conversas lidas)
+// Cada chave leva o id do usuário, para que duas contas no mesmo aparelho não se misturem.
+// ============================================================================
+function userKey(nome) {
+  const u = getAuthUser();
+  return `patinhas_${nome}_${u && u.id ? u.id : 'visitante'}`;
+}
+
+function readUserList(nome) {
+  try { return JSON.parse(localStorage.getItem(userKey(nome)) || '[]'); } catch (_) { return []; }
+}
+
+function writeUserList(nome, lista) {
+  try { localStorage.setItem(userKey(nome), JSON.stringify(lista)); } catch (_) {}
+}
+
+function getSwipedPetIds() { return readUserList('vistos').map(String); }
+function addSwipedPetId(id) {
+  const l = getSwipedPetIds();
+  if (!l.includes(String(id))) { l.push(String(id)); writeUserList('vistos', l); }
+}
+function clearSwipedPetIds() { writeUserList('vistos', []); }
+
+function getFavoritos() { return readUserList('favoritos').map(String); }
+function isFavorito(id) { return getFavoritos().includes(String(id)); }
+function toggleFavorito(id, valor) {
+  let l = getFavoritos();
+  const quer = valor === undefined ? !l.includes(String(id)) : Boolean(valor);
+  l = l.filter(x => x !== String(id));
+  if (quer) l.push(String(id));
+  writeUserList('favoritos', l);
+  return quer;
+}
+
+// Última mensagem lida por conversa (para o indicador de "não lida")
+function getUltimaLida(matchId) {
+  try { return Number((JSON.parse(localStorage.getItem(userKey('lidas')) || '{}'))[matchId] || 0); } catch (_) { return 0; }
+}
+function marcarConversaLida(matchId, ultimaMensagemId) {
+  try {
+    const mapa = JSON.parse(localStorage.getItem(userKey('lidas')) || '{}');
+    mapa[matchId] = Math.max(Number(mapa[matchId] || 0), Number(ultimaMensagemId || 0));
+    localStorage.setItem(userKey('lidas'), JSON.stringify(mapa));
+  } catch (_) {}
+}
+
+// ============================================================================
+// MODO TUTOR: depois da adoção o app passa a abrir em "Meus Pets"
+// ============================================================================
+function isTutorCached() {
+  try { return localStorage.getItem(userKey('tutor')) === '1'; } catch (_) { return false; }
+}
+
+async function refreshTutorStatus() {
+  const u = getAuthUser();
+  if (!u || !getAuthToken() || u.perfil === 'ong' || u.perfil === 'admin') return { tutor: false, pets: [] };
+  try {
+    const pets = await apiRequest('/meus-pets', { method: 'GET', timeout: 4000 });
+    const tutor = Array.isArray(pets) && pets.length > 0;
+    localStorage.setItem(userKey('tutor'), tutor ? '1' : '0');
+    return { tutor, pets: Array.isArray(pets) ? pets : [] };
+  } catch (_) {
+    return { tutor: isTutorCached(), pets: [] };
+  }
+}
+
+// Página inicial de cada perfil depois do login
+async function getHomePageForUser(usuario) {
+  if (usuario && (usuario.perfil === 'ong' || usuario.perfil === 'admin')) return '15-painel-ong.html';
+  const { tutor } = await refreshTutorStatus();
+  return tutor ? '16-meus-pets.html' : '05-home-swipe.html';
+}
+
+const NAV_MEUS_PETS_HTML = '<a href="16-meus-pets.html" class="nav-item" data-nav="meus-pets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Meus Pets</span></a>';
+
+// Acrescenta a aba "Meus Pets" na barra inferior quando o usuário já tem um pet adotado
+function enhanceNavbar(tutor) {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.navbar').forEach(nav => {
+    const existente = nav.querySelector('[data-nav="meus-pets"], a[href="16-meus-pets.html"]');
+    if (tutor && !existente) {
+      nav.insertAdjacentHTML('afterbegin', NAV_MEUS_PETS_HTML);
+    } else if (!tutor && existente && !existente.classList.contains('active')) {
+      existente.remove();
+    }
+  });
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  // Marca o app nativo (Capacitor) para o CSS ocupar a tela inteira e esconder a barra de status simulada
+  const isNativeApp = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  if (isNativeApp) document.documentElement.classList.add('is-native');
+
+  document.addEventListener('DOMContentLoaded', () => {
+    enhanceNavbar(isTutorCached());
+    refreshTutorStatus().then(({ tutor }) => enhanceNavbar(tutor));
+  });
 }
 
 // ============================================================================
@@ -303,6 +407,9 @@ const PatinhasAPI = {
   getAuthUser,
   setAuthSession,
   clearAuthSession,
+  getHomePageForUser,
+  refreshTutorStatus,
+  isTutorCached,
 
   // Retorna o token da sessão atual. Sem sessão, leva o usuário à tela de login
   // (nunca autentica automaticamente com credenciais embutidas no cliente).
@@ -318,6 +425,7 @@ const PatinhasAPI = {
       method: 'POST',
       body: { email, senha }
     });
+    clearAuthSession(); // não herda cache nem navegação de outra conta
     setAuthSession(data.token, data.usuario);
     return data;
   },
@@ -327,6 +435,7 @@ const PatinhasAPI = {
       method: 'POST',
       body: { ...userData, perfil: 'adotante' }
     });
+    clearAuthSession(); // não herda cache nem navegação de outra conta
     setAuthSession(data.token, data.usuario);
     return data;
   },
@@ -356,14 +465,14 @@ const PatinhasAPI = {
     return apiRequest('/matches', { method: 'GET' });
   },
 
-  async createMatch(animalId) {
+  async createMatch(animalId, questionario) {
     if (!(await this.ensureAuth())) {
       const err = new Error('Faça login para continuar.');
       err.status = 401;
       throw err;
     }
     try {
-      const res = await apiRequest('/matches', { method: 'POST', body: { animal_id: animalId } });
+      const res = await apiRequest('/matches', { method: 'POST', body: { animal_id: animalId, questionario } });
       invalidateDbCache();
       return res;
     } catch (err) {
@@ -594,4 +703,13 @@ async function saveDb(dbData) {
   _lastFetchTimestamp = Date.now();
   try { localStorage.setItem('cached_db', JSON.stringify(normalized)); } catch (_) {}
   return false;
+}
+
+if (typeof window !== 'undefined') {
+  Object.assign(window, {
+    getSwipedPetIds, addSwipedPetId, clearSwipedPetIds,
+    getFavoritos, isFavorito, toggleFavorito,
+    getUltimaLida, marcarConversaLida,
+    enhanceNavbar
+  });
 }

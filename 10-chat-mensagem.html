@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Chat · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -221,21 +221,7 @@ async function loadChat(forceRefresh = false) {
             match = (json.matches || []).find(m => String(m.petId) === String(petId));
             if(match) matchId = match.id;
         }
-
-        // Se ainda não existir e petId tiver sido informado, cria via API
-        if(!match && petId) {
-            try {
-                const res = await PatinhasAPI.createMatch(Number(petId));
-                matchId = res && (res.id || (res.match && res.match.id));
-            } catch(err) {
-                if(err && err.status === 409 && err.data && err.data.match) {
-                    matchId = err.data.match.id;
-                }
-            }
-            currentDb = await loadDb(true);
-            match = (currentDb.matches || []).find(m => String(m.id) === String(matchId) || String(m.petId) === String(petId));
-            if(match) matchId = match.id;
-        }
+        // O chat não cria pedidos de adoção: o pedido nasce no questionário da ficha do pet.
 
         // Só faz fallback para o último match se NEM requestedMatchId NEM requestedPetId foram passados na URL
         if(!match && !requestedMatchId && !requestedPetId && (json.matches || []).length > 0) {
@@ -287,7 +273,29 @@ async function loadChat(forceRefresh = false) {
             const isSigned = match.status === 'termo_assinado' || match.termoAssinado;
             const isSent = match.status === 'termo_enviado' || match.termoEnviado;
 
-            if (isSigned) {
+            if (match.status === 'rejeitado') {
+                pinnedBanner.style.display = 'flex';
+                pinnedBanner.style.background = '#F1F5F9';
+                pinnedBanner.style.borderBottom = '1.5px solid #CBD5E1';
+                pinnedTitle.innerText = 'Pedido não aprovado';
+                pinnedTitle.style.color = '#334155';
+                pinnedSub.innerText = 'Esta conversa fica guardada só para consulta.';
+                pinnedSub.style.color = '#475569';
+                btnAssinarPinned.innerText = 'Ver outros pets';
+                btnAssinarPinned.style.background = '#64748B';
+                btnAssinarPinned.href = '05-home-swipe.html';
+            } else if (match.status === 'aprovado') {
+                pinnedBanner.style.display = 'flex';
+                pinnedBanner.style.background = '#ECFDF5';
+                pinnedBanner.style.borderBottom = '1.5px solid #6EE7B7';
+                pinnedTitle.innerText = `Adoção concluída! 🏠`;
+                pinnedTitle.style.color = '#065F46';
+                pinnedSub.innerText = 'Use esta conversa para o acompanhamento com a ONG.';
+                pinnedSub.style.color = '#047857';
+                btnAssinarPinned.innerText = 'RG Pet →';
+                btnAssinarPinned.style.background = '#059669';
+                btnAssinarPinned.href = `12-acompanhamento.html?petId=${encodeURIComponent(currentPetId)}&matchId=${encodeURIComponent(match.id)}`;
+            } else if (isSigned) {
                 pinnedBanner.style.display = 'flex';
                 pinnedBanner.style.background = '#ECFDF5';
                 pinnedBanner.style.borderBottom = '1.5px solid #6EE7B7';
@@ -315,6 +323,9 @@ async function loadChat(forceRefresh = false) {
         }
         
         let chats = (json.chats || []).filter(c => String(c.matchId) === String(matchId));
+        if (match && Array.isArray(match.messages) && match.messages.length) {
+            marcarConversaLida(match.id, match.messages[match.messages.length - 1].id);
+        }
 
         // GARANTIA: Se o termo foi enviado no status mas não está em chats, sintetiza o card!
         const isSentOrSigned = match && (match.status === 'termo_enviado' || match.termoEnviado || match.status === 'termo_assinado');
@@ -371,14 +382,14 @@ async function loadChat(forceRefresh = false) {
                           <span>✍️</span> Ler e Assinar Termo Digital
                         </a>
                       `}
-                      ${c.time ? `<div style="font-size:10px;opacity:0.6;text-align:right;margin-top:8px;">${c.time}</div>` : ''}
+                      ${c.time ? `<div style="font-size:10px;opacity:0.6;text-align:right;margin-top:8px;">${escapeHtml(c.time)}</div>` : ''}
                     `;
                 } else if(isMe) {
                     div.style.cssText = 'max-width:78%;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;padding:12px 16px;border-radius:16px 16px 4px 16px;font-size:14px;line-height:1.5;align-self:flex-end;box-shadow:var(--shadow-sm);';
-                    div.innerHTML = `<div style="white-space:pre-wrap;">${escapeHtml(c.text)}</div>${c.time ? `<div style="font-size:10px;opacity:0.7;text-align:right;margin-top:4px;">${c.time}</div>` : ''}`;
+                    div.innerHTML = `<div style="white-space:pre-wrap;">${escapeHtml(c.text)}</div>${c.time ? `<div style="font-size:10px;opacity:0.7;text-align:right;margin-top:4px;">${escapeHtml(c.time)}</div>` : ''}`;
                 } else {
                     div.style.cssText = 'max-width:78%;background:var(--surface-2);color:var(--text-1);padding:12px 16px;border-radius:16px 16px 16px 4px;font-size:14px;line-height:1.5;align-self:flex-start;';
-                    div.innerHTML = `<div style="white-space:pre-wrap;">${escapeHtml(c.text)}</div>${c.time ? `<div style="font-size:10px;opacity:0.7;text-align:right;margin-top:4px;">${c.time}</div>` : ''}`;
+                    div.innerHTML = `<div style="white-space:pre-wrap;">${escapeHtml(c.text)}</div>${c.time ? `<div style="font-size:10px;opacity:0.7;text-align:right;margin-top:4px;">${escapeHtml(c.time)}</div>` : ''}`;
                 }
                 area.appendChild(div);
             });
