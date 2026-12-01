@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patinhas — Painel Web ERP (ONG)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; }
+        .brand-color { color: #FF5A5F; }
+        .brand-bg { background-color: #FF5A5F; }
+        .brand-hover:hover { background-color: #E04448; }
+        .tab-btn { transition: all 0.2s; }
+        .tab-btn.active { background-color: #fef2f2; color: #FF5A5F; border-right: 3px solid #FF5A5F; font-weight: 700; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800 bg-slate-50">
+
+    <!-- AUTH GATE OVERLAY (RBAC: Exclusivo ONG / Admin) -->
+    <div id="auth-gate" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 border border-slate-100">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 rounded-2xl brand-bg text-white flex items-center justify-center text-2xl shadow-md">🐾</div>
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Patinhas <span class="brand-color">ERP Web</span></h2>
+                    <p class="text-xs text-slate-500 font-medium">Acesso restrito a ONGs e Administradores</p>
+                </div>
+            </div>
+
+            <div id="auth-gate-alert" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+            <form id="erp-login-form" onsubmit="event.preventDefault(); handleErpLogin();" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">E-mail Institucional da ONG</label>
+                    <input id="erp-email" type="email" required placeholder="admin@ong.com"
+                        class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-red-400 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Senha</label>
+                    <input id="erp-password" type="password" required placeholder="••••••"
+                        class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-red-400 outline-none transition">
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="button" onclick="fillOngDemo()" class="text-xs font-bold brand-color hover:underline">
+                        Preencher conta ONG Demo
+                    </button>
+                </div>
+
+                <button type="submit" id="erp-login-btn"
+                    class="w-full brand-bg brand-hover text-white font-bold py-3 rounded-xl shadow-md hover:shadow-lg transition-all text-sm">
+                    Entrar no Painel ERP
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>ONG Demo: <strong>admin@ong.com</strong> / <strong>admin</strong></span>
+                <a href="01-login.html" class="font-bold text-slate-700 hover:underline">← App Adotante</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col hidden md:flex shrink-0">
+        <div class="h-20 flex items-center px-6 border-b border-slate-100">
+            <span class="text-3xl mr-3">🐾</span>
+            <div>
+                <span class="text-xl font-extrabold tracking-tight block leading-none">Patinhas <span class="brand-color">ONG</span></span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Painel Web ERP</span>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
+                <span>📊</span> <span>Dashboard</span>
+            </button>
+            <button onclick="switchTab('animais')" id="nav-animais" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
+                <span>🐶</span> <span>Animais</span>
+            </button>
+            <button onclick="switchTab('adocoes')" id="nav-adocoes" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
+                <span>🤝</span> <span>Adoções e Matchs</span>
+            </button>
+            <button onclick="switchTab('adotantes')" id="nav-adotantes" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
+                <span>👥</span> <span>Adotantes (Usuários)</span>
+            </button>
+            <button onclick="switchTab('auditoria')" id="nav-auditoria" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
+                <span>🛡️</span> <span>Auditoria LGPD</span>
+            </button>
+        </nav>
+
+        <div class="p-5 border-t border-slate-100 bg-slate-50 space-y-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0">🏥</div>
+                <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-800 truncate" id="sidebar-ong-name">ONG Patinhas</p>
+                    <p class="text-xs text-green-600 font-bold" id="sidebar-api-status">● API SQLite Online</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <a href="15-painel-ong.html" class="text-center text-xs font-bold px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+                    📱 Mobile
+                </a>
+                <button onclick="erpLogout()" class="text-center text-xs font-bold px-2.5 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition">
+                    🚪 Sair
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-6 md:px-10 shrink-0 shadow-sm z-10">
+            <div class="flex items-center gap-3">
+                <h1 class="text-xl md:text-2xl font-bold text-slate-800" id="header-title">Visão Geral</h1>
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    🔒 JWT + SQLite + SHA-256
+                </span>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="api-docs" target="_blank" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl transition">
+                    📄 API Swagger
+                </a>
+                <button onclick="fetchDashboard(true)" class="text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 p-2.5 rounded-full transition" title="Atualizar Dados">🔄</button>
+                <button onclick="openPetModal()" class="brand-bg brand-hover text-white px-5 py-2.5 rounded-xl font-bold shadow-md hover:shadow-lg transition-all text-sm">+ Novo Animal</button>
+            </div>
+        </header>
+
+        <!-- Navegação Mobile/Compacta -->
+        <div class="flex md:hidden bg-white border-b border-slate-200 px-3 py-2 gap-2 overflow-x-auto shrink-0">
+            <button onclick="switchTab('dashboard')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">📊 Dashboard</button>
+            <button onclick="switchTab('animais')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">🐶 Animais</button>
+            <button onclick="switchTab('adocoes')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">🤝 Adoções</button>
+            <button onclick="switchTab('adotantes')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">👥 Adotantes</button>
+            <button onclick="switchTab('auditoria')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">🛡️ Auditoria</button>
+        </div>
+
+        <div class="flex-1 overflow-auto p-6 md:p-10 bg-slate-50">
+
+            <!-- TAB: DASHBOARD -->
+            <div id="tab-dashboard" class="tab-content active max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-4">🐶</div>
+                        <p class="text-sm text-slate-500 font-medium">Animais Disponíveis</p>
+                        <p class="text-3xl font-extrabold text-slate-800" id="stat-pets">-</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <div class="w-12 h-12 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center text-xl mb-4">⏳</div>
+                        <p class="text-sm text-slate-500 font-medium">Adoções em Análise</p>
+                        <p class="text-3xl font-extrabold text-slate-800" id="stat-cand">-</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xl mb-4">🎉</div>
+                        <p class="text-sm text-slate-500 font-medium">Animais Adotados</p>
+                        <p class="text-3xl font-extrabold text-slate-800" id="stat-adop">-</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xl mb-4">👥</div>
+                        <p class="text-sm text-slate-500 font-medium">Usuários Registrados</p>
+                        <p class="text-3xl font-extrabold text-slate-800" id="stat-users">-</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="px-8 py-6 border-b border-slate-100 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Candidatos Recentes (Matchs)</h2>
+                            <p class="text-xs text-slate-400">Fluxo: Pendente → Termo Enviado → Termo Assinado → Aprovado</p>
+                        </div>
+                        <button onclick="switchTab('adocoes')" class="text-xs font-bold brand-color hover:underline">Ver todos →</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs tracking-wider uppercase">
+                                    <th class="px-8 py-4">Adotante</th>
+                                    <th class="px-8 py-4">Pet Desejado</th>
+                                    <th class="px-8 py-4">Status</th>
+                                    <th class="px-8 py-4 text-right">Ação Rápida</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-table-body" class="divide-y divide-slate-100 text-sm">
+                                <tr><td colspan="4" class="text-center py-8 text-slate-400">Carregando dados...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: ANIMAIS -->
+            <div id="tab-animais" class="tab-content max-w-7xl mx-auto">
+                <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Gestão de Animais</h2>
+                        <p class="text-xs text-slate-500">Catálogo completo sincronizado em tempo real com o aplicativo dos adotantes.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-4 py-2 bg-green-100 text-green-800 rounded-lg text-sm font-bold" id="badge-disponivel">0 Disponíveis</span>
+                        <span class="px-4 py-2 bg-amber-100 text-amber-800 rounded-lg text-sm font-bold" id="badge-processo">0 Em Processo</span>
+                        <span class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-bold" id="badge-adotado">0 Adotados</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6" id="pets-grid">
+                    <p class="text-slate-500 col-span-full">Carregando animais...</p>
+                </div>
+            </div>
+
+            <!-- TAB: ADOÇÕES -->
+            <div id="tab-adocoes" class="tab-content max-w-6xl mx-auto">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Processos de Adoção e Chat</h2>
+                        <p class="text-xs text-slate-500">Gerencie solicitações, envie o Termo Digital SHA-256 e aprove adoções assinadas.</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs tracking-wider uppercase">
+                                    <th class="px-8 py-4">Adotante</th>
+                                    <th class="px-8 py-4">Pet</th>
+                                    <th class="px-8 py-4">Status</th>
+                                    <th class="px-8 py-4 text-right">Ações Completas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adocoes-table-body" class="divide-y divide-slate-100 text-sm">
+                                <tr><td colspan="4" class="text-center py-8 text-slate-400">Carregando adoções...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: ADOTANTES -->
+            <div id="tab-adotantes" class="tab-content max-w-6xl mx-auto">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Usuários Cadastrados</h2>
+                        <p class="text-xs text-slate-500">Dados pessoais protegidos com mascaramento LGPD diretamente pelo servidor REST.</p>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">🔒 CPF Mascarado (LGPD)</span>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs tracking-wider uppercase">
+                                    <th class="px-8 py-4">Nome</th>
+                                    <th class="px-8 py-4">E-mail</th>
+                                    <th class="px-8 py-4">CPF (LGPD)</th>
+                                    <th class="px-8 py-4">Telefone</th>
+                                    <th class="px-8 py-4">Perfil</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm">
+                                <tr><td colspan="5" class="text-center py-8 text-slate-400">Carregando usuários...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: AUDITORIA LGPD & SEGURANÇA -->
+            <div id="tab-auditoria" class="tab-content max-w-6xl mx-auto">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Logs de Auditoria & Segurança</h2>
+                        <p class="text-xs text-slate-500">Registro imutável de acessos, assinaturas digitais e eventos críticos do sistema.</p>
+                    </div>
+                    <button onclick="loadAuditLogs()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">🔄 Atualizar Logs</button>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs tracking-wider uppercase">
+                                    <th class="px-6 py-4">Data / Hora</th>
+                                    <th class="px-6 py-4">Ação</th>
+                                    <th class="px-6 py-4">Usuário / Perfil</th>
+                                    <th class="px-6 py-4">Detalhes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-table-body" class="divide-y divide-slate-100 text-xs">
+                                <tr><td colspan="4" class="text-center py-8 text-slate-400">Clique para carregar os logs de auditoria...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- MODAL: PET (CRIAR / EDITAR) -->
+        <div id="pet-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl p-8 w-full max-w-xl shadow-2xl max-h-[92vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-extrabold text-slate-800" id="pet-modal-title">Cadastrar Animal</h2>
+                    <button type="button" onclick="closePetModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
+                </div>
+
+                <form id="pet-form" onsubmit="event.preventDefault(); savePet();" class="space-y-4">
+                    <input type="hidden" id="p-id">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nome *</label>
+                            <input required id="p-name" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50" placeholder="Ex: Pipoca">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Idade *</label>
+                            <input required id="p-age" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50" placeholder="Ex: 2 anos">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Espécie *</label>
+                            <select id="p-species" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50">
+                                <option value="Cachorro">Cachorro</option>
+                                <option value="Gato">Gato</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Porte *</label>
+                            <select id="p-size" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50">
+                                <option value="Pequeno">Pequeno</option>
+                                <option value="Médio" selected>Médio</option>
+                                <option value="Grande">Grande</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Sexo *</label>
+                            <select id="p-gender" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50">
+                                <option value="Macho">Macho</option>
+                                <option value="Fêmea">Fêmea</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Raça / Tipo *</label>
+                            <input required id="p-breed" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50" placeholder="Ex: SRD (Caramelo)">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
+                            <select id="p-status" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50">
+                                <option value="disponivel">Disponível para Adoção</option>
+                                <option value="em_processo">Em Processo de Adoção</option>
+                                <option value="em_tratamento">Em Tratamento</option>
+                                <option value="resgatado">Resgatado</option>
+                                <option value="adotado">Já Adotado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">URL da Foto *</label>
+                        <input required id="p-img" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50" placeholder="https://images.unsplash.com/...">
+                        <div class="flex items-center gap-2 mt-2">
+                            <span class="text-[11px] text-slate-400 font-medium">Sugestões rápidas:</span>
+                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">🐶 Cão</button>
+                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">🐱 Gato</button>
+                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">🐕 Caramelo</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Sobre o Pet / Histórico</label>
+                        <textarea id="p-desc" rows="2" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50 resize-none" placeholder="Animal dócil, vacinado e pronto para adoção responsável."></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap gap-4 pt-1">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="p-vacinado" checked class="rounded text-red-500"> Vacinado
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="p-castrado" checked class="rounded text-red-500"> Castrado
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="p-vermifugado" checked class="rounded text-red-500"> Vermifugado
+                        </label>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+                        <button type="button" onclick="closePetModal()" class="px-5 py-3 text-slate-600 hover:bg-slate-100 rounded-xl font-bold text-sm transition-all">Cancelar</button>
+                        <button type="submit" class="brand-bg brand-hover text-white px-8 py-3 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all" id="pet-modal-btn">Salvar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: ENVIAR TERMO DE ADOÇÃO -->
+        <div id="termo-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl font-bold">📋</div>
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-800">Enviar Termo de Adoção</h2>
+                        <p class="text-xs text-slate-500">Documento Oficial com Assinatura Digital e Hash SHA-256</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 flex items-center gap-4 mb-5">
+                    <img id="termo-pet-img" src="" class="w-16 h-16 rounded-xl object-cover shadow-sm bg-slate-200">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-bold text-slate-800" id="termo-adotante-nome">Adotante</div>
+                        <div class="text-xs text-slate-500 mb-1">Interesse em: <strong class="text-slate-700" id="termo-pet-nome">Pet</strong></div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700">7 dias período de adaptação</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2 mb-4 text-xs text-slate-600 bg-purple-50/50 p-4 rounded-xl border border-purple-100/60 max-h-36 overflow-y-auto">
+                    <p class="font-bold text-purple-900 mb-1">Cláusulas do Termo:</p>
+                    <p>✓ <strong>1. Bem-estar:</strong> Alimentação adequada, água fresca e abrigo protegido.</p>
+                    <p>✓ <strong>2. Saúde:</strong> Vacinação em dia e assistência veterinária periódica.</p>
+                    <p>✓ <strong>3. Não Abandono:</strong> Proibição de repasse a terceiros sem autorização prévia.</p>
+                    <p>✓ <strong>4. Acompanhamento:</strong> Consentimento de 7 dias de adaptação com a ONG.</p>
+                </div>
+
+                <div class="mb-5">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mensagem adicional enviada no Chat (opcional):</label>
+                    <textarea id="termo-msg-custom" class="w-full border border-slate-200 rounded-xl p-3 text-xs focus:ring-2 focus:ring-purple-400 outline-none bg-slate-50 resize-none h-20 text-slate-700" placeholder="Mensagem personalizada..."></textarea>
+                </div>
+
+                <input type="hidden" id="termo-match-id">
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeTermoModal()" class="px-5 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold text-sm transition-all">Cancelar</button>
+                    <button type="button" onclick="confirmarEnviarTermo()" id="btn-confirmar-termo" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2">
+                        <span>🚀</span> Enviar Termo Agora
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAT MODAL (GAVETA LATERAL) -->
+        <div id="chat-modal" class="fixed inset-0 bg-slate-900/40 z-50 flex justify-end opacity-0 pointer-events-none transition-opacity duration-300 backdrop-blur-sm">
+            <div id="chat-panel" class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300">
+                <div class="px-6 py-5 border-b border-slate-200 flex justify-between brand-bg text-white items-center">
+                    <div>
+                        <h3 class="font-extrabold text-lg" id="chat-title">Chat</h3>
+                        <p class="text-xs font-medium text-red-100" id="chat-subtitle">Comunicação ao Vivo via REST API</p>
+                    </div>
+                    <button onclick="closeChat()" class="text-3xl font-light hover:scale-110 transition-transform">&times;</button>
+                </div>
+
+                <div class="px-6 py-2.5 bg-purple-50 border-b border-purple-100 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-purple-900">
+                        <span>📋</span> <span id="chat-termo-status">Termo de Adoção</span>
+                    </div>
+                    <button onclick="abrirTermoModal(currentMatchId)" id="btn-enviar-termo-chat" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0">
+                        📋 Enviar Termo
+                    </button>
+                </div>
+
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50"></div>
+
+                <div class="p-4 bg-white border-t border-slate-200">
+                    <form onsubmit="event.preventDefault(); sendMsg();" class="flex gap-3">
+                        <input id="chat-input" class="flex-1 border border-slate-300 focus:border-red-400 rounded-full px-5 text-sm outline-none transition-all" placeholder="Digite uma mensagem...">
+                        <button type="submit" class="brand-bg hover:bg-red-600 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-md transition-all shrink-0">➤</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST CONTAINER -->
+        <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-3 pointer-events-none"></div>
+    </main>
+
+<script src="db.js"></script>
+<script>
+let currentMatchId = null;
+let chatInterval = null;
+let pollInterval = null;
+let appData = { pets: [], matches: [], users: [] };
+let prevMatchCount = -1;
+
+// ============================================================================
+// CONTROLE DE ACESSO RBAC (EXCLUSIVO ONG / ADMIN)
+// ============================================================================
+function isAuthorizedOng() {
+    const token = getAuthToken();
+    const user = getAuthUser();
+    return Boolean(token && user && (user.perfil === 'ong' || user.perfil === 'admin'));
+}
+
+function showAuthGate(msg, isError = false) {
+    const gate = document.getElementById('auth-gate');
+    const alertBox = document.getElementById('auth-gate-alert');
+    gate.classList.remove('hidden');
+    gate.classList.add('flex');
+    if (msg) {
+        alertBox.textContent = msg;
+        alertBox.className = isError
+            ? 'mb-4 p-3 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200'
+            : 'mb-4 p-3 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200';
+        alertBox.classList.remove('hidden');
+    } else {
+        alertBox.classList.add('hidden');
+    }
+}
+
+function hideAuthGate() {
+    const gate = document.getElementById('auth-gate');
+    gate.classList.add('hidden');
+    gate.classList.remove('flex');
+}
+
+function fillOngDemo() {
+    document.getElementById('erp-email').value = 'admin@ong.com';
+    document.getElementById('erp-password').value = 'admin';
+    showAuthGate('Credenciais da ONG Demo preenchidas. Clique em "Entrar no Painel ERP".', false);
+}
+
+async function handleErpLogin() {
+    const email = document.getElementById('erp-email').value.trim();
+    const senha = document.getElementById('erp-password').value;
+    const btn = document.getElementById('erp-login-btn');
+    btn.disabled = true;
+    btn.textContent = 'Autenticando...';
+
+    try {
+        const res = await PatinhasAPI.login(email, senha);
+        if (!res || !res.usuario || (res.usuario.perfil !== 'ong' && res.usuario.perfil !== 'admin')) {
+            clearAuthSession();
+            showAuthGate('Acesso negado: esta conta é de Adotante (pessoal). Use uma conta ONG ou Admin.', true);
+            return;
+        }
+        hideAuthGate();
+        updateSidebarUser();
+        await fetchDashboard(true);
+        startPolling();
+        showToast('Bem-vindo ao Painel ERP Web, ' + escapeHtml(res.usuario.nome) + '!');
+    } catch (err) {
+        showAuthGate((err && err.message) || 'E-mail ou senha inválidos.', true);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Painel ERP';
+    }
+}
+
+function erpLogout() {
+    clearAuthSession();
+    invalidateDbCache();
+    stopPolling();
+    closeChat();
+    showAuthGate('Sessão encerrada com segurança. Faça login com sua conta ONG.', false);
+}
+
+function updateSidebarUser() {
+    const user = getAuthUser();
+    if (user && user.nome) {
+        document.getElementById('sidebar-ong-name').textContent = user.nome;
+    }
+}
+
+// ============================================================================
+// UTILITÁRIOS VISUAIS E SONOROS
+// ============================================================================
+function playChime() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+    } catch (_) {}
+}
+
+function showToast(htmlMsg, isError = false) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const toast = document.createElement('div');
+    toast.className = (isError ? 'bg-red-900 border-red-700' : 'bg-slate-900 border-slate-700') +
+        ' text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-3 transform translate-y-4 opacity-0 transition-all duration-300 pointer-events-auto border';
+    toast.innerHTML = `<span class="text-xl">${isError ? '⚠️' : '🔔'}</span><div class="text-sm font-semibold">${htmlMsg}</div>`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.classList.remove('translate-y-4', 'opacity-0'); }, 10);
+    if (!isError) playChime();
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        setTimeout(() => toast.remove(), 300);
+    }, 4500);
+}
+
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    const tabEl = document.getElementById('tab-' + tabId);
+    const navEl = document.getElementById('nav-' + tabId);
+    if (tabEl) tabEl.classList.add('active');
+    if (navEl) navEl.classList.add('active');
+    const titles = {
+        dashboard: 'Visão Geral',
+        animais: 'Gestão de Animais',
+        adocoes: 'Adoções e Matchs',
+        adotantes: 'Usuários Registrados',
+        auditoria: 'Auditoria LGPD & Segurança'
+    };
+    document.getElementById('header-title').innerText = titles[tabId] || 'Visão Geral';
+    if (tabId === 'auditoria') {
+        loadAuditLogs();
+    } else {
+        fetchDashboard();
+    }
+}
+
+function getStatusBadge(status) {
+    if (status === 'termo_assinado') return '<span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full text-xs">✍️ Termo Assinado</span>';
+    if (status === 'termo_enviado') return '<span class="px-3 py-1 bg-purple-100 text-purple-800 font-bold rounded-full text-xs">📋 Termo Enviado</span>';
+    if (status === 'aprovado' || status === 'concluido') return '<span class="px-3 py-1 bg-green-100 text-green-700 font-bold rounded-full text-xs">✓ Aprovado</span>';
+    if (status === 'rejeitado') return '<span class="px-3 py-1 bg-red-100 text-red-700 font-bold rounded-full text-xs">✕ Rejeitado</span>';
+    return '<span class="px-3 py-1 bg-yellow-100 text-yellow-700 font-bold rounded-full text-xs">⏳ Pendente</span>';
+}
+
+function getPetStatusPill(status) {
+    if (status === 'adotado') return '<span class="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-md">Adotado</span>';
+    if (status === 'em_processo') return '<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-1 rounded-md">Em Processo</span>';
+    if (status === 'em_tratamento') return '<span class="bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-md">Em Tratamento</span>';
+    if (status === 'resgatado') return '<span class="bg-orange-600 text-white text-[10px] font-bold px-2 py-1 rounded-md">Resgatado</span>';
+    return '<span class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded-md">Disponível</span>';
+}
+
+function getMatchUserName(m) {
+    return (m && (m.userName || (m.adotante && m.adotante.nome))) || 'Candidato';
+}
+function getMatchPetName(m) {
+    return (m && (m.petName || (m.animal && m.animal.nome))) || 'Pet';
+}
+function getMatchPetImg(m) {
+    return (m && (m.petImg || (m.animal && (m.animal.foto_url || m.animal.img)))) || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';
+}
+function getMatchPetId(m) {
+    return (m && (m.petId || m.animal_id || (m.animal && m.animal.id))) || '';
+}
+
+// ============================================================================
+// CARREGAMENTO PRINCIPAL VIA API REST (SQLite + JWT)
+// ============================================================================
+async function fetchDashboard(showManualFeedback = false) {
+    if (!isAuthorizedOng()) return;
+    try {
+        const [pets, matches, users] = await Promise.all([
+            PatinhasAPI.getPets(),
+            PatinhasAPI.getMatches(),
+            apiRequest('/users', { method: 'GET' })
+        ]);
+
+        appData = {
+            pets: Array.isArray(pets) ? pets : [],
+            matches: Array.isArray(matches) ? matches : [],
+            users: Array.isArray(users) ? users : []
+        };
+
+        document.getElementById('sidebar-api-status').textContent = '● API SQLite Online';
+
+        if (prevMatchCount !== -1 && appData.matches.length > prevMatchCount) {
+            const newest = appData.matches[0];
+            if (newest) {
+                showToast(`Novo Match! <strong>${escapeHtml(getMatchUserName(newest))}</strong> quer adotar <strong>${escapeHtml(getMatchPetName(newest))}</strong>!`);
+            }
+        }
+        prevMatchCount = appData.matches.length;
+
+        renderStats();
+        renderPetsGrid();
+        renderMatchesTables();
+        renderUsersTable();
+
+        if (showManualFeedback) {
+            showToast('Dados atualizados com sucesso do banco SQLite.');
+        }
+    } catch (err) {
+        console.error(err);
+        if (err && (err.status === 401 || err.status === 403)) {
+            clearAuthSession();
+            stopPolling();
+            showAuthGate('Sua sessão expirou ou não tem permissão de ONG. Faça login novamente.', true);
+        } else {
+            document.getElementById('sidebar-api-status').textContent = '● Erro de conexão';
+        }
+    }
+}
+
+function renderStats() {
+    const pets = appData.pets;
+    const matches = appData.matches;
+    const users = appData.users;
+
+    const disponiveis = pets.filter(p => p.status === 'disponivel');
+    const emProcesso = pets.filter(p => p.status === 'em_processo');
+    const adotados = pets.filter(p => p.status === 'adotado');
+    const pendentes = matches.filter(m => ['pendente', 'termo_enviado', 'termo_assinado'].includes(m.status));
+
+    document.getElementById('stat-pets').innerText = disponiveis.length;
+    document.getElementById('stat-cand').innerText = pendentes.length;
+    document.getElementById('stat-adop').innerText = adotados.length;
+    document.getElementById('stat-users').innerText = users.length;
+
+    document.getElementById('badge-disponivel').innerText = `${disponiveis.length} Disponíveis`;
+    document.getElementById('badge-processo').innerText = `${emProcesso.length} Em Processo`;
+    document.getElementById('badge-adotado').innerText = `${adotados.length} Adotados`;
+}
+
+function renderPetsGrid() {
+    const pGrid = document.getElementById('pets-grid');
+    const currentUser = getAuthUser();
+    const pets = appData.pets;
+
+    if (pets.length === 0) {
+        pGrid.innerHTML = '<p class="text-slate-500 col-span-full text-center py-10">Nenhum animal cadastrado ainda.</p>';
+        return;
+    }
+
+    pGrid.innerHTML = pets.map(p => {
+        const nome = escapeHtml(p.nome || p.name || 'Pet');
+        const raca = escapeHtml(p.raca || p.breed || 'SRD');
+        const idade = escapeHtml(p.idade || p.age || '-');
+        const img = escapeHtml(p.foto_url || p.img || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&q=80');
+        const isAdotado = p.status === 'adotado';
+        const canEdit = currentUser && (currentUser.perfil === 'admin' || Number(p.ong_id) === Number(currentUser.id));
+
+        return `
+        <div class="bg-white rounded-2xl border ${isAdotado ? 'border-slate-300 opacity-80' : 'border-slate-200'} overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col relative">
+            <div class="absolute top-2 right-2 z-10">${getPetStatusPill(p.status)}</div>
+            <img src="${img}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&q=80'" class="w-full h-40 object-cover ${isAdotado ? 'grayscale' : ''}">
+            <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                    <h4 class="font-extrabold text-base text-slate-800 truncate">${nome}</h4>
+                    <p class="text-xs text-slate-500 mb-3 truncate">${raca} • ${idade}</p>
+                </div>
+                <div class="space-y-2 border-t border-slate-100 pt-3">
+                    <a href="12-acompanhamento.html?petId=${encodeURIComponent(p.id)}" class="block w-full text-center bg-emerald-50 text-emerald-700 font-bold py-1.5 rounded-lg text-xs hover:bg-emerald-100 transition">
+                        🏥 RG Pet / Prontuário
+                    </a>
+                    ${canEdit ? `
+                    <div class="flex gap-2">
+                        <button onclick="editPet(${Number(p.id)})" class="flex-1 bg-blue-50 text-blue-700 font-bold py-1.5 rounded-lg text-xs hover:bg-blue-100 transition">✏️ Editar</button>
+                        <button onclick="deletePet(${Number(p.id)})" class="flex-1 bg-red-50 text-red-700 font-bold py-1.5 rounded-lg text-xs hover:bg-red-100 transition">🗑️ Excluir</button>
+                    </div>` : `<div class="text-[11px] text-center text-slate-400 font-medium py-1">ONG: ${escapeHtml(p.ong_nome || 'Parceira')}</div>`}
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function renderMatchesTables() {
+    const matches = appData.matches;
+    if (matches.length === 0) {
+        const emptyRow = `<tr><td colspan="4" class="text-center py-8 text-slate-500">Nenhuma solicitação de adoção registrada ainda.</td></tr>`;
+        document.getElementById('dash-table-body').innerHTML = emptyRow;
+        document.getElementById('adocoes-table-body').innerHTML = emptyRow;
+        return;
+    }
+
+    let dashRows = '';
+    let adocRows = '';
+
+    matches.forEach(m => {
+        const uName = getMatchUserName(m);
+        const pName = getMatchPetName(m);
+        const pImg = escapeHtml(getMatchPetImg(m));
+        const pId = getMatchPetId(m);
+        const safeUser = escapeHtml(uName);
+        const safePet = escapeHtml(pName);
+        const initial = escapeHtml(uName.charAt(0).toUpperCase());
+
+        const rowBase = `
+            <td class="px-8 py-4 font-bold text-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 shrink-0">${initial}</div>
+                    <span>${safeUser}</span>
+                </div>
+            </td>
+            <td class="px-8 py-4">
+                <div class="flex items-center gap-3">
+                    <img src="${pImg}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80'" class="w-10 h-10 rounded-lg object-cover shadow-sm shrink-0">
+                    <span class="font-medium text-slate-700">${safePet}</span>
+                </div>
+            </td>
+            <td class="px-8 py-4">${getStatusBadge(m.status)}</td>
+        `;
+
+        const isFinal = m.status === 'aprovado' || m.status === 'rejeitado';
+        const canApprove = m.status === 'termo_assinado';
+
+        dashRows += `<tr>${rowBase}
+            <td class="px-8 py-4 text-right space-x-2 whitespace-nowrap">
+                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs">📋 Termo</button>` : ''}
+                ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs">✓ Aprovar</button>` : ''}
+                ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs">🏥 Prontuário</a>` : ''}
+                <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs">💬 Chat</button>
+            </td>
+        </tr>`;
+
+        adocRows += `<tr>${rowBase}
+            <td class="px-8 py-4 text-right space-x-1.5 whitespace-nowrap">
+                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs" title="Enviar Termo de Adoção">📋 Termo</button>` : ''}
+                <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs" title="Abrir Chat">💬 Chat</button>
+                ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs" title="Aprovar Adoção">✓ Aprovar</button>` : ''}
+                ${!isFinal ? `<button onclick="setStatus(${Number(m.id)}, 'rejeitado')" class="bg-red-50 text-red-700 font-bold px-3 py-2 rounded-lg hover:bg-red-100 transition shadow-sm text-xs" title="Rejeitar Solicitação">✕</button>` : ''}
+                ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs">🏥 RG Pet</a>` : ''}
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById('dash-table-body').innerHTML = dashRows;
+    document.getElementById('adocoes-table-body').innerHTML = adocRows;
+}
+
+function renderUsersTable() {
+    const tbodyUsers = document.getElementById('users-table-body');
+    const users = appData.users;
+
+    if (users.length === 0) {
+        tbodyUsers.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-500">Nenhum usuário cadastrado.</td></tr>`;
+        return;
+    }
+
+    tbodyUsers.innerHTML = users.map(u => {
+        const nome = escapeHtml(u.nome || u.name || 'Usuário');
+        const initial = escapeHtml((u.nome || u.name || 'U').charAt(0).toUpperCase());
+        const perfilBadge = u.perfil === 'admin'
+            ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-white">Admin</span>'
+            : u.perfil === 'ong'
+                ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">ONG</span>'
+                : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Adotante</span>';
+
+        return `<tr>
+            <td class="px-8 py-4 font-bold text-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 shrink-0">${initial}</div>
+                    <span>${nome}</span>
+                </div>
+            </td>
+            <td class="px-8 py-4 text-slate-600">${escapeHtml(u.email || '-')}</td>
+            <td class="px-8 py-4 text-slate-600 font-mono text-xs">${escapeHtml(u.cpf || '***')}</td>
+            <td class="px-8 py-4 text-slate-600">${escapeHtml(u.telefone || '-')}</td>
+            <td class="px-8 py-4">${perfilBadge}</td>
+        </tr>`;
+    }).join('');
+}
+
+async function loadAuditLogs() {
+    if (!isAuthorizedOng()) return;
+    const tbody = document.getElementById('audit-table-body');
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-slate-400">Carregando logs de segurança...</td></tr>';
+    try {
+        const res = await PatinhasAPI.getAuditLogs();
+        const logs = Array.isArray(res) ? res : (res && Array.isArray(res.logs) ? res.logs : []);
+        if (logs.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-slate-400">Nenhum evento de auditoria registrado ainda.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = logs.slice(0, 60).map(l => `
+            <tr>
+                <td class="px-6 py-3.5 text-slate-500 font-mono whitespace-nowrap">${escapeHtml(l.criado_em || '-')}</td>
+                <td class="px-6 py-3.5">
+                    <span class="font-bold text-slate-800">${escapeHtml(l.evento || '-')}</span>
+                    ${l.categoria ? `<span class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 uppercase">${escapeHtml(l.categoria)}</span>` : ''}
+                </td>
+                <td class="px-6 py-3.5 text-slate-600">${escapeHtml(l.email_referencia || (l.usuario_id ? 'ID #' + l.usuario_id : 'Sistema'))}</td>
+                <td class="px-6 py-3.5 text-slate-500">
+                    <div>${escapeHtml(l.detalhes || '-')}</div>
+                    ${l.hash_sha256 ? `<div class="font-mono text-[10px] text-emerald-700 mt-0.5">SHA-256: ${escapeHtml(String(l.hash_sha256).slice(0, 24))}...</div>` : ''}
+                </td>
+            </tr>
+        `).join('');
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-red-500 font-semibold">${escapeHtml((err && err.message) || 'Erro ao carregar logs.')}</td></tr>`;
+    }
+}
+
+// ============================================================================
+// CRUD PETS (INTEGRADO À API REST /api/pets)
+// ============================================================================
+function setQuickPhoto(url) {
+    document.getElementById('p-img').value = url;
+}
+
+function openPetModal() {
+    document.getElementById('pet-form').reset();
+    document.getElementById('p-id').value = '';
+    document.getElementById('p-status').value = 'disponivel';
+    document.getElementById('p-vacinado').checked = true;
+    document.getElementById('p-castrado').checked = true;
+    document.getElementById('p-vermifugado').checked = true;
+    document.getElementById('pet-modal-title').innerText = 'Cadastrar Animal';
+    document.getElementById('pet-modal-btn').innerText = 'Publicar no App';
+    document.getElementById('pet-modal').classList.remove('hidden');
+}
+
+function closePetModal() {
+    document.getElementById('pet-modal').classList.add('hidden');
+}
+
+function editPet(id) {
+    const pet = appData.pets.find(p => Number(p.id) === Number(id));
+    if (!pet) return;
+    document.getElementById('p-id').value = pet.id;
+    document.getElementById('p-name').value = pet.nome || pet.name || '';
+    document.getElementById('p-age').value = pet.idade || pet.age || '';
+    document.getElementById('p-species').value = pet.especie || pet.species || 'Cachorro';
+    document.getElementById('p-size').value = pet.porte || pet.size || 'Médio';
+    document.getElementById('p-gender').value = pet.sexo || pet.gender || 'Macho';
+    document.getElementById('p-breed').value = pet.raca || pet.breed || '';
+    document.getElementById('p-img').value = pet.foto_url || pet.img || '';
+    document.getElementById('p-status').value = pet.status || 'disponivel';
+    document.getElementById('p-desc').value = pet.descricao || pet.desc || '';
+    document.getElementById('p-vacinado').checked = Boolean(pet.vacinado);
+    document.getElementById('p-castrado').checked = Boolean(pet.castrado);
+    document.getElementById('p-vermifugado').checked = Boolean(pet.vermifugado);
+    document.getElementById('pet-modal-title').innerText = 'Editar Animal';
+    document.getElementById('pet-modal-btn').innerText = 'Salvar Alterações';
+    document.getElementById('pet-modal').classList.remove('hidden');
+}
+
+async function savePet() {
+    const id = document.getElementById('p-id').value;
+    const payload = {
+        nome: document.getElementById('p-name').value.trim(),
+        idade: document.getElementById('p-age').value.trim(),
+        especie: document.getElementById('p-species').value,
+        porte: document.getElementById('p-size').value,
+        sexo: document.getElementById('p-gender').value,
+        raca: document.getElementById('p-breed').value.trim(),
+        foto_url: document.getElementById('p-img').value.trim(),
+        status: document.getElementById('p-status').value,
+        descricao: document.getElementById('p-desc').value.trim() || 'Animal dócil, vacinado e pronto para adoção responsável.',
+        vacinado: document.getElementById('p-vacinado').checked,
+        castrado: document.getElementById('p-castrado').checked,
+        vermifugado: document.getElementById('p-vermifugado').checked
+    };
+
+    const btn = document.getElementById('pet-modal-btn');
+    const prevLabel = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = 'Salvando...';
+
+    try {
+        if (id) {
+            await PatinhasAPI.updatePet(id, payload);
+            showToast(`Dados de <strong>${escapeHtml(payload.nome)}</strong> atualizados com sucesso!`);
+        } else {
+            await PatinhasAPI.createPet(payload);
+            showToast(`<strong>${escapeHtml(payload.nome)}</strong> publicado no catálogo do app! 🐾`);
+        }
+        invalidateDbCache();
+        closePetModal();
+        await fetchDashboard();
+    } catch (err) {
+        showToast(escapeHtml((err && err.message) || 'Erro ao salvar animal.'), true);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = prevLabel;
+    }
+}
+
+async function deletePet(id) {
+    if (!confirm('Tem certeza que deseja excluir este animal permanentemente do catálogo?')) return;
+    try {
+        await PatinhasAPI.deletePet(id);
+        invalidateDbCache();
+        showToast('Animal removido com sucesso.');
+        await fetchDashboard();
+    } catch (err) {
+        showToast(escapeHtml((err && err.message) || 'Erro ao excluir animal.'), true);
+    }
+}
+
+// ============================================================================
+// MÁQUINA DE ESTADOS DE ADOÇÃO & TERMO DIGITAL
+// ============================================================================
+async function setStatus(matchId, status) {
+    const actionLabel = status === 'aprovado' ? 'aprovar definitivamente esta adoção' : 'rejeitar esta solicitação';
+    if (!confirm(`Confirmar: deseja ${actionLabel}?`)) return;
+
+    try {
+        await PatinhasAPI.atualizarStatusMatch(matchId, status);
+        invalidateDbCache();
+        if (status === 'aprovado') {
+            showToast('Adoção aprovada oficialmente! Custódia e Prontuário SHA-256 atualizados! 🎉');
+        } else {
+            showToast('Solicitação atualizada para Rejeitado.');
+        }
+        await fetchDashboard();
+        if (currentMatchId && String(currentMatchId) === String(matchId)) {
+            await loadChat();
+        }
+    } catch (err) {
+        showToast(escapeHtml((err && err.message) || 'Transição não permitida pela máquina de estados.'), true);
+    }
+}
+
+function abrirTermoModal(matchId) {
+    const m = appData.matches.find(x => String(x.id) === String(matchId));
+    if (!m) {
+        showToast('Processo de adoção não encontrado.', true);
+        return;
+    }
+    const uName = getMatchUserName(m);
+    const pName = getMatchPetName(m);
+
+    document.getElementById('termo-match-id').value = m.id;
+    document.getElementById('termo-adotante-nome').innerText = uName;
+    document.getElementById('termo-pet-nome').innerText = pName;
+    document.getElementById('termo-pet-img').src = getMatchPetImg(m);
+    document.getElementById('termo-msg-custom').value =
+        `Olá, ${uName}! Parabéns! Analisamos seu perfil e disponibilizamos o Termo de Adoção Responsável oficial do(a) ${pName}. Leia as cláusulas com atenção e assine digitalmente para avançarmos! 🐾📋`;
+
+    document.getElementById('termo-modal').classList.remove('hidden');
+}
+
+function closeTermoModal() {
+    document.getElementById('termo-modal').classList.add('hidden');
+}
+
+async function confirmarEnviarTermo() {
+    const matchId = document.getElementById('termo-match-id').value;
+    const customMsg = document.getElementById('termo-msg-custom').value.trim();
+    if (!matchId) return;
+
+    const btn = document.getElementById('btn-confirmar-termo');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> Enviando Termo...';
+
+    try {
+        await PatinhasAPI.enviarTermo(matchId);
+        if (customMsg) {
+            await PatinhasAPI.enviarMensagem(matchId, customMsg);
+        }
+        invalidateDbCache();
+        closeTermoModal();
+        showToast('Termo de Adoção enviado com sucesso ao adotante! 📋');
+        await fetchDashboard();
+        openChat(matchId);
+    } catch (err) {
+        showToast(escapeHtml((err && err.message) || 'Erro ao enviar termo.'), true);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+// ============================================================================
+// CHAT AO VIVO EM GAVETA LATERAL
+// ============================================================================
+function atualizarTermoBarChat(match) {
+    const statusEl = document.getElementById('chat-termo-status');
+    const btnEl = document.getElementById('btn-enviar-termo-chat');
+    if (!statusEl || !btnEl) return;
+
+    if (!match) {
+        statusEl.textContent = 'Termo de Adoção';
+        return;
+    }
+
+    if (match.status === 'aprovado') {
+        statusEl.innerHTML = '<span class="text-green-700 font-bold">🎉 Adoção Aprovada Oficialmente</span>';
+        btnEl.textContent = '🏥 Ver Prontuário';
+        btnEl.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
+        btnEl.onclick = () => { window.location.href = `12-acompanhamento.html?matchId=${match.id}&petId=${encodeURIComponent(getMatchPetId(match))}`; };
+    } else if (match.status === 'termo_assinado' || match.termo_assinado) {
+        statusEl.innerHTML = '<span class="text-emerald-700 font-bold">✍️ Termo Assinado pelo Adotante!</span>';
+        btnEl.textContent = '✓ Aprovar Adoção';
+        btnEl.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
+        btnEl.onclick = () => setStatus(match.id, 'aprovado');
+    } else if (match.status === 'termo_enviado' || match.termo_enviado) {
+        statusEl.innerHTML = '<span class="text-purple-700 font-bold">⏳ Termo Enviado (Aguardando Assinatura)</span>';
+        btnEl.textContent = 'Reenviar Termo';
+        btnEl.className = 'bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
+        btnEl.onclick = () => abrirTermoModal(match.id);
+    } else if (match.status === 'rejeitado') {
+        statusEl.innerHTML = '<span class="text-red-700 font-bold">✕ Solicitação Encerrada</span>';
+        btnEl.textContent = 'Encerrado';
+        btnEl.className = 'bg-slate-300 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-lg cursor-default shrink-0';
+        btnEl.onclick = null;
+    } else {
+        statusEl.textContent = 'Termo de Adoção não enviado';
+        btnEl.textContent = '📋 Enviar Termo';
+        btnEl.className = 'bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
+        btnEl.onclick = () => abrirTermoModal(match.id);
+    }
+}
+
+function openChat(matchId) {
+    currentMatchId = String(matchId);
+    const m = appData.matches.find(x => String(x.id) === currentMatchId);
+    const uName = m ? getMatchUserName(m) : 'Candidato';
+    const pName = m ? getMatchPetName(m) : '';
+
+    document.getElementById('chat-title').innerText = 'Chat com ' + uName;
+    document.getElementById('chat-subtitle').innerText = pName ? `Processo de adoção • ${pName}` : 'Comunicação ao Vivo';
+    document.getElementById('chat-modal').classList.remove('opacity-0', 'pointer-events-none');
+    document.getElementById('chat-panel').classList.remove('translate-x-full');
+
+    atualizarTermoBarChat(m);
+    loadChat();
+    clearInterval(chatInterval);
+    chatInterval = setInterval(loadChat, 3500);
+}
+
+function closeChat() {
+    document.getElementById('chat-modal').classList.add('opacity-0', 'pointer-events-none');
+    document.getElementById('chat-panel').classList.add('translate-x-full');
+    currentMatchId = null;
+    clearInterval(chatInterval);
+}
+
+async function loadChat() {
+    if (!currentMatchId || !isAuthorizedOng()) return;
+    try {
+        const [matches, msgs] = await Promise.all([
+            PatinhasAPI.getMatches(),
+            apiRequest(`/matches/${currentMatchId}/messages`, { method: 'GET' })
+        ]);
+        if (Array.isArray(matches)) appData.matches = matches;
+        const m = appData.matches.find(x => String(x.id) === String(currentMatchId));
+        if (m) atualizarTermoBarChat(m);
+
+        const list = Array.isArray(msgs) ? msgs : [];
+        const area = document.getElementById('chat-messages');
+
+        if (list.length === 0) {
+            area.innerHTML = '<div class="text-center text-xs text-slate-400 py-10">Nenhuma mensagem ainda. Inicie a conversa com o adotante!</div>';
+            return;
+        }
+
+        area.innerHTML = list.map(c => {
+            const sender = c.sender || c.remetente_perfil || 'adotante';
+            const isMe = sender === 'ong' || sender === 'admin';
+            const text = c.text || c.texto || '';
+            const time = c.time || c.horario || '';
+            const isTermoMsg = Boolean(c.isTermo || c.is_termo || text.includes('[TERMO DE ADOÇÃO RESPONSÁVEL]'));
+
+            if (isTermoMsg) {
+                const isSigned = m && (m.status === 'termo_assinado' || m.status === 'aprovado' || m.termo_assinado);
+                return `
+                <div class="flex justify-start">
+                    <div class="max-w-[85%] rounded-2xl p-4 bg-purple-50 border border-purple-200 text-slate-800 shadow-sm">
+                        <div class="flex items-center gap-2 font-bold text-purple-900 text-sm mb-1">
+                            <span class="text-xl">📋</span> Termo de Adoção Responsável
+                        </div>
+                        <p class="text-xs text-slate-600 mb-2">Contrato Oficial enviado pela ONG para assinatura digital (${escapeHtml(m ? getMatchPetName(m) : 'Pet')}).</p>
+                        ${isSigned ? `
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                                <span>✓</span> Termo Assinado Digitalmente
+                            </div>
+                        ` : `
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">
+                                <span>⏳</span> Aguardando Assinatura do Candidato
+                            </div>
+                        `}
+                        ${time ? `<div class="text-[10px] text-slate-400 text-right mt-2">${escapeHtml(time)}</div>` : ''}
+                    </div>
+                </div>`;
+            }
+
+            return `
+            <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-sm ${isMe ? 'brand-bg text-white rounded-tr-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-sm'}">
+                    <div class="whitespace-pre-wrap break-words">${escapeHtml(text)}</div>
+                    ${time ? `<div class="text-[10px] ${isMe ? 'text-red-100' : 'text-slate-400'} text-right mt-1">${escapeHtml(time)}</div>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+
+        area.scrollTop = area.scrollHeight;
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function sendMsg() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text || !currentMatchId) return;
+    input.value = '';
+
+    try {
+        await PatinhasAPI.enviarMensagem(currentMatchId, text);
+        await loadChat();
+    } catch (err) {
+        showToast(escapeHtml((err && err.message) || 'Erro ao enviar mensagem.'), true);
+    }
+}
+
+// ============================================================================
+// INICIALIZAÇÃO
+// ============================================================================
+function startPolling() {
+    stopPolling();
+    pollInterval = setInterval(() => fetchDashboard(false), 6000);
+}
+
+function stopPolling() {
+    if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+    }
+}
+
+(function initErp() {
+    if (!isAuthorizedOng()) {
+        const user = getAuthUser();
+        if (user && user.perfil === 'adotante') {
+            showAuthGate('Você está conectado em uma conta pessoal (Adotante). Faça login com a conta da ONG para acessar o ERP Web.', true);
+        } else {
+            showAuthGate('', false);
+        }
+        return;
+    }
+    hideAuthGate();
+    updateSidebarUser();
+    fetchDashboard(false);
+    startPolling();
+})();
+</script>
+</body>
+</html>
