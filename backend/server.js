@@ -17,6 +17,7 @@ const {
   computeTermoSha256,
   computeProntuarioSha256,
   getUltimoHashProntuario,
+  PRONTUARIO_HASH_VERSAO_ATUAL,
   maskCpf,
   recordAuditLog
 } = require('./database');
@@ -110,20 +111,38 @@ const JWT_SECRET = getOrCreateJwtSecret();
 // RATE LIMITING EM MEMÓRIA CONTRA BRUTE FORCE (OWASP Authentication Cheat Sheet)
 // ============================================================================
 const failedLoginAttempts = new Map();
+const LOGIN_JANELA_MS = 60000;
+const LOGIN_MAX_FALHAS_POR_CONTA = 10; // mesma conta a partir do mesmo IP
+const LOGIN_MAX_FALHAS_POR_IP = 30;    // qualquer conta a partir do mesmo IP (password spraying)
+
+function getRateRecord(key, now) {
+  const record = failedLoginAttempts.get(key) || { count: 0, resetAt: now + LOGIN_JANELA_MS };
+  if (now > record.resetAt) {
+    record.count = 0;
+    record.resetAt = now + LOGIN_JANELA_MS;
+  }
+  return record;
+}
+
+// Remove periodicamente janelas vencidas para o Map não crescer sem limite
+const limpezaRateLimit = setInterval(() => {
+  const now = Date.now();
+  for (const [key, record] of failedLoginAttempts) {
+    if (now > record.resetAt) failedLoginAttempts.delete(key);
+  }
+}, LOGIN_JANELA_MS);
+limpezaRateLimit.unref();
 
 function loginRateLimiter(req, res, next) {
   const ip = req.ip || req.socket.remoteAddress || 'client';
   const email = (req.body && req.body.email) ? String(req.body.email).trim().toLowerCase() : '';
   const key = `${ip}:${email}`;
+  const ipKey = `ip:${ip}`;
   const now = Date.now();
-  const record = failedLoginAttempts.get(key) || { count: 0, resetAt: now + 60000 };
+  const record = getRateRecord(key, now);
+  const ipRecord = getRateRecord(ipKey, now);
 
-  if (now > record.resetAt) {
-    record.count = 0;
-    record.resetAt = now + 60000;
-  }
-
-  if (record.count >= 10) {
+  if (record.count >= LOGIN_MAX_FALHAS_POR_CONTA || ipRecord.count >= LOGIN_MAX_FALHAS_POR_IP) {
     recordAuditLog({
       evento: 'RATE_LIMIT_BRUTE_FORCE',
       categoria: 'AUTENTICACAO',
@@ -139,6 +158,8 @@ function loginRateLimiter(req, res, next) {
 
   req._loginRateRecord = record;
   req._loginRateKey = key;
+  req._loginIpRecord = ipRecord;
+  req._loginIpKey = ipKey;
   next();
 }
 
@@ -149,6 +170,46 @@ function isValidImageUrl(url) {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();
   return trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:image/') || trimmed.startsWith('/');
+}
+
+// Datas no formato AAAA-MM-DD (válidas no calendário)
+function isValidIsoDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+// Executa várias escritas como uma unidade atômica (tudo ou nada)
+function runInTransaction(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch (_) {}
+    throw err;
+  }
+}
+
+// Controle de acesso horizontal (BOLA): quem gerencia um animal é a ONG/Protetor que o cadastrou, ou o Admin
+function canManagePet(user, pet) {
+  return Boolean(user && pet && (user.perfil === 'admin' || pet.ong_id === user.id));
+}
+
+// Participantes de um processo de adoção: o adotante titular e o gestor do animal (ou Admin)
+function canAccessMatch(user, match, pet) {
+  if (!user || !match) return false;
+  return match.adotante_id === user.id || canManagePet(user, pet);
+}
+
+// Código "Indique um Amigo" com sufixo aleatório criptográfico (evita colisão com o UNIQUE)
+function gerarCodigoIndicacao(tutorId) {
+  return `PATINHAS-${tutorId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+function getPetOfMatch(match) {
+  return match ? db.prepare('SELECT * FROM animais WHERE id = ?').get(match.animal_id) : null;
 }
 
 // ============================================================================
@@ -243,22 +304,24 @@ function insertProntuarioEventoSeguro({
   crmv = null, clinica = null, custo_centavos = 0, visibilidade = 'publico', retifica_id = null
 }) {
   const hashAnterior = getUltimoHashProntuario(animal_id);
+  const tituloFinal = String(titulo).trim();
+  const descricaoFinal = descricao ? String(descricao).trim() : null;
   const hashSha256 = computeProntuarioSha256({
-    animal_id, autor_id, tipo, titulo, descricao, ocorrido_em, profissional, crmv, retifica_id
-  }, hashAnterior);
+    animal_id, custodia_id, autor_id, tipo, titulo: tituloFinal, descricao: descricaoFinal, dados_json,
+    ocorrido_em, proxima_data, profissional, crmv, clinica, custo_centavos, visibilidade, retifica_id
+  }, hashAnterior, PRONTUARIO_HASH_VERSAO_ATUAL);
 
   const result = db.prepare(`
     INSERT INTO prontuario_eventos (
       animal_id, custodia_id, autor_id, tipo, titulo, descricao, dados_json,
       ocorrido_em, proxima_data, profissional, crmv, clinica, custo_centavos,
-      visibilidade, retifica_id, hash_anterior, hash_sha256
+      visibilidade, retifica_id, hash_anterior, hash_sha256, hash_versao
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    animal_id, custodia_id, autor_id, tipo, String(titulo).trim(),
-    descricao ? String(descricao).trim() : null,
+    animal_id, custodia_id, autor_id, tipo, tituloFinal, descricaoFinal,
     dados_json, ocorrido_em, proxima_data, profissional, crmv, clinica,
-    custo_centavos, visibilidade, retifica_id, hashAnterior, hashSha256
+    custo_centavos, visibilidade, retifica_id, hashAnterior, hashSha256, PRONTUARIO_HASH_VERSAO_ATUAL
   );
 
   return {
@@ -275,7 +338,7 @@ function verifyProntuarioIntegrity(petId) {
   const adulterados = [];
 
   for (const ev of eventos) {
-    const recomputed = computeProntuarioSha256(ev, expectedPrev);
+    const recomputed = computeProntuarioSha256(ev, expectedPrev, ev.hash_versao || 1);
     const linkOk = ev.hash_anterior === expectedPrev;
     const hashOk = ev.hash_sha256 && ev.hash_sha256.length === recomputed.length &&
       crypto.timingSafeEqual(Buffer.from(ev.hash_sha256), Buffer.from(recomputed));
@@ -442,8 +505,8 @@ app.post('/api/auth/register', (req, res) => {
     if (!email || !String(email).includes('@')) {
       return res.status(400).json({ erro: 'Informe um endereço de "email" válido.', codigo: 400 });
     }
-    if (!senha || String(senha).length < 4) {
-      return res.status(400).json({ erro: 'A "senha" deve possuir no mínimo 4 caracteres.', codigo: 400 });
+    if (!senha || String(senha).length < 8) {
+      return res.status(400).json({ erro: 'A "senha" deve possuir no mínimo 8 caracteres.', codigo: 400 });
     }
 
     // Regra de Segurança (SEC-01): Registro público sempre cadastra 'adotante'.
@@ -516,6 +579,10 @@ app.post('/api/auth/login', loginRateLimiter, (req, res) => {
       if (req._loginRateRecord) {
         req._loginRateRecord.count++;
         failedLoginAttempts.set(req._loginRateKey, req._loginRateRecord);
+      }
+      if (req._loginIpRecord) {
+        req._loginIpRecord.count++;
+        failedLoginAttempts.set(req._loginIpKey, req._loginIpRecord);
       }
       recordAuditLog({
         evento: 'LOGIN_FALHA',
@@ -660,6 +727,7 @@ app.post('/api/pets', authenticateToken, requireRole('ong', 'protetor', 'admin')
     const validGenders = ['Macho', 'Fêmea'];
     const finalGender = validGenders.includes(sexo) ? sexo : 'Macho';
 
+    const newPetId = runInTransaction(() => {
     const result = db.prepare(`
       INSERT INTO animais (
         nome, especie, raca, idade, porte, sexo, distancia, descricao, foto_url, status,
@@ -687,11 +755,13 @@ app.post('/api/pets', authenticateToken, requireRole('ong', 'protetor', 'admin')
       peso_atual_kg
     );
 
-    const newPetId = Number(result.lastInsertRowid);
+    const petIdCriado = Number(result.lastInsertRowid);
 
     // Registra custódia inicial
     const custTipo = req.user.perfil === 'protetor' ? 'resgatador' : 'ong';
-    db.prepare('INSERT INTO custodias (animal_id, responsavel_id, tipo, inicio) VALUES (?, ?, ?, ?)').run(newPetId, req.user.id, custTipo, data_resgate);
+    db.prepare('INSERT INTO custodias (animal_id, responsavel_id, tipo, inicio) VALUES (?, ?, ?, ?)').run(petIdCriado, req.user.id, custTipo, data_resgate);
+    return petIdCriado;
+    });
 
     const newPet = db.prepare('SELECT * FROM animais WHERE id = ?').get(newPetId);
     return res.status(201).json(formatPetRow(newPet));
@@ -792,6 +862,17 @@ app.delete('/api/pets/:id', authenticateToken, requireRole('ong', 'protetor', 'a
       });
     }
 
+    // Prontuário é append-only e termos de adoção são registros jurídicos: um animal com
+    // histórico não pode ser apagado (o CASCADE apagaria tudo). Basta alterar o status.
+    const temProntuario = db.prepare('SELECT 1 FROM prontuario_eventos WHERE animal_id = ? LIMIT 1').get(petId);
+    const temAdocoes = db.prepare('SELECT 1 FROM adocoes_matches WHERE animal_id = ? LIMIT 1').get(petId);
+    if (temProntuario || temAdocoes) {
+      return res.status(409).json({
+        erro: 'Este animal possui prontuário ou processos de adoção registrados e não pode ser excluído. Altere o status do animal em vez de excluí-lo.',
+        codigo: 409
+      });
+    }
+
     db.prepare('DELETE FROM animais WHERE id = ?').run(petId);
     return res.status(200).json({
       mensagem: `Animal "${existing.nome}" (ID ${petId}) removido com sucesso.`,
@@ -811,10 +892,16 @@ app.delete('/api/pets/:id', authenticateToken, requireRole('ong', 'protetor', 'a
 app.get('/api/matches', authenticateToken, (req, res) => {
   try {
     let rows;
-    if (req.user.perfil === 'ong' || req.user.perfil === 'admin') {
+    if (req.user.perfil === 'admin') {
       rows = db.prepare('SELECT * FROM adocoes_matches ORDER BY id DESC').all();
     } else {
-      rows = db.prepare('SELECT * FROM adocoes_matches WHERE adotante_id = ? ORDER BY id DESC').all(req.user.id);
+      // ONG/Protetor veem os processos dos animais que gerenciam; todos veem as próprias solicitações
+      rows = db.prepare(`
+        SELECT m.* FROM adocoes_matches m
+        JOIN animais a ON m.animal_id = a.id
+        WHERE m.adotante_id = ? OR a.ong_id = ?
+        ORDER BY m.id DESC
+      `).all(req.user.id, req.user.id);
     }
     return res.status(200).json(rows.map(formatMatchRow));
   } catch (err) {
@@ -901,7 +988,7 @@ app.post('/api/matches', authenticateToken, (req, res) => {
 });
 
 // POST /api/matches/:id/enviar-termo - Transição: pendente -> termo_enviado (Exclusivo ONG / Admin)
-app.post('/api/matches/:id/enviar-termo', authenticateToken, requireRole('ong', 'admin'), (req, res) => {
+app.post('/api/matches/:id/enviar-termo', authenticateToken, requireRole('ong', 'protetor', 'admin'), (req, res) => {
   try {
     const matchId = Number(req.params.id);
     const match = db.prepare('SELECT * FROM adocoes_matches WHERE id = ?').get(matchId);
@@ -909,14 +996,18 @@ app.post('/api/matches/:id/enviar-termo', authenticateToken, requireRole('ong', 
       return res.status(404).json({ erro: 'Processo de adoção (Match) não encontrado.', codigo: 404 });
     }
 
-    if (match.status === 'aprovado' || match.status === 'rejeitado') {
+    const pet = getPetOfMatch(match);
+    if (!canManagePet(req.user, pet)) {
+      return res.status(403).json({ erro: 'Acesso negado. Apenas o gestor responsável por este animal pode enviar o termo.', codigo: 403 });
+    }
+
+    if (match.status !== 'pendente') {
       return res.status(422).json({
-        erro: `Transição de estado inválida: não é possível enviar termo para um processo já finalizado com status "${match.status}".`,
+        erro: `Transição de estado inválida: o termo só pode ser enviado a partir do estado "pendente" (estado atual: "${match.status}").`,
         codigo: 422
       });
     }
 
-    const pet = db.prepare('SELECT * FROM animais WHERE id = ?').get(match.animal_id);
     const nowIso = new Date().toISOString();
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -967,9 +1058,9 @@ app.post('/api/matches/:id/assinar-termo', authenticateToken, (req, res) => {
       });
     }
 
-    if (!match.termo_enviado) {
+    if (match.status !== 'termo_enviado' || !match.termo_enviado) {
       return res.status(422).json({
-        erro: 'Transição de estado inválida: o Termo de Adoção ainda não foi disponibilizado pela ONG (estado atual: pendente).',
+        erro: `Transição de estado inválida: só é possível assinar um termo enviado e ainda não assinado (estado atual: "${match.status}").`,
         codigo: 422
       });
     }
@@ -1041,7 +1132,7 @@ app.get('/api/matches/:id/integridade', authenticateToken, (req, res) => {
       return res.status(404).json({ erro: 'Processo de adoção (Match) não encontrado.', codigo: 404 });
     }
 
-    if (req.user.perfil !== 'ong' && req.user.perfil !== 'admin' && match.adotante_id !== req.user.id) {
+    if (!canAccessMatch(req.user, match, getPetOfMatch(match))) {
       return res.status(403).json({ erro: 'Acesso negado à auditoria deste termo.', codigo: 403 });
     }
 
@@ -1079,7 +1170,7 @@ app.get('/api/matches/:id/integridade', authenticateToken, (req, res) => {
 });
 
 // PATCH /api/matches/:id/status - Transições da Máquina de Estados (Exclusivo ONG / Admin)
-app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'admin'), (req, res) => {
+app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'protetor', 'admin'), (req, res) => {
   try {
     const matchId = Number(req.params.id);
     const { status } = req.body || {};
@@ -1097,10 +1188,23 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'admi
       return res.status(404).json({ erro: 'Processo de adoção (Match) não encontrado.', codigo: 404 });
     }
 
-    // Máquina de Estados Estrita (SEC-18)
+    const pet = getPetOfMatch(match);
+    if (!canManagePet(req.user, pet)) {
+      return res.status(403).json({ erro: 'Acesso negado. Apenas o gestor responsável por este animal pode decidir este processo.', codigo: 403 });
+    }
+
+    // Máquina de Estados Estrita (SEC-18). As etapas "termo_enviado" e "termo_assinado" têm rotas
+    // próprias (enviar-termo pela ONG e assinar-termo pelo adotante) e não podem ser forçadas aqui.
+    if (status === 'termo_enviado' || status === 'termo_assinado') {
+      return res.status(422).json({
+        erro: `Transição de estado inválida: use ${status === 'termo_enviado' ? 'POST /api/matches/{id}/enviar-termo' : 'POST /api/matches/{id}/assinar-termo (apenas o adotante)'} para esta etapa.`,
+        codigo: 422
+      });
+    }
+
     const ALLOWED_TRANSITIONS = {
-      'pendente': ['termo_enviado', 'rejeitado'],
-      'termo_enviado': ['termo_assinado', 'rejeitado'],
+      'pendente': ['rejeitado'],
+      'termo_enviado': ['rejeitado'],
       'termo_assinado': ['aprovado', 'rejeitado'],
       'aprovado': [],
       'rejeitado': []
@@ -1114,6 +1218,10 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'admi
       });
     }
 
+    if (status === 'aprovado' && pet && pet.status === 'adotado') {
+      return res.status(422).json({ erro: 'Este animal já foi adotado em outro processo.', codigo: 422 });
+    }
+
     // Regra Estrita (BUG-01): Aprovação EXIGE termo digitalmente assinado
     if (status === 'aprovado' && !match.termo_assinado) {
       return res.status(422).json({
@@ -1122,9 +1230,9 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'admi
       });
     }
 
-    const pet = db.prepare('SELECT * FROM animais WHERE id = ?').get(match.animal_id);
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+    runInTransaction(() => {
     db.prepare('UPDATE adocoes_matches SET status = ? WHERE id = ?').run(status, matchId);
 
     if (status === 'aprovado' && pet) {
@@ -1159,18 +1267,16 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'admi
       });
 
       // Concede o marco inicial de boas-vindas ao novo tutor
-      try {
-        db.prepare(`
-          INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
-          VALUES (?, ?, 'adocao_concluida', 'Boas-Vindas à Família! 🐾', 'Formalizou a adoção responsável e garantiu um lar seguro e amoroso.', '🏠')
-        `).run(match.adotante_id, pet.id);
-      } catch (_) {}
+      db.prepare(`
+        INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
+        VALUES (?, ?, 'adocao_concluida', 'Boas-Vindas à Família! 🐾', 'Formalizou a adoção responsável e garantiu um lar seguro e amoroso.', '🏠')
+      `).run(match.adotante_id, pet.id);
 
-      // Gera código de indicação "Indique um Amigo"
-      try {
-        const codIndicacao = `PATINHAS-${match.adotante_id}-${pet.id}-${Math.floor(1000 + Math.random() * 9000)}`;
-        db.prepare(`INSERT OR IGNORE INTO indicacoes_adocao (tutor_id, codigo, status) VALUES (?, ?, 'gerado')`).run(match.adotante_id, codIndicacao);
-      } catch (_) {}
+      // Gera código de indicação "Indique um Amigo" (um por tutor)
+      const jaTemIndicacao = db.prepare('SELECT 1 FROM indicacoes_adocao WHERE tutor_id = ?').get(match.adotante_id);
+      if (!jaTemIndicacao) {
+        db.prepare(`INSERT OR IGNORE INTO indicacoes_adocao (tutor_id, codigo, status) VALUES (?, ?, 'gerado')`).run(match.adotante_id, gerarCodigoIndicacao(match.adotante_id));
+      }
 
       db.prepare(`
         INSERT INTO mensagens (match_id, remetente_id, remetente_perfil, texto, is_termo, horario)
@@ -1184,10 +1290,11 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'admi
     } else if (status === 'rejeitado' && pet) {
       // Verifica se ainda restam outros matches ativos para o pet
       const otherActive = db.prepare("SELECT id FROM adocoes_matches WHERE animal_id = ? AND status IN ('pendente', 'termo_enviado', 'termo_assinado')").get(pet.id);
-      if (!otherActive) {
+      if (!otherActive && pet.status === 'em_processo') {
         db.prepare("UPDATE animais SET status = 'disponivel' WHERE id = ?").run(pet.id);
       }
     }
+    });
 
     const updated = db.prepare('SELECT * FROM adocoes_matches WHERE id = ?').get(matchId);
     return res.status(200).json({
@@ -1206,10 +1313,29 @@ app.delete('/api/matches/:id', authenticateToken, (req, res) => {
   if (!match) {
     return res.status(404).json({ erro: 'Match não encontrado.', codigo: 404 });
   }
-  if (req.user.perfil !== 'ong' && req.user.perfil !== 'admin' && match.adotante_id !== req.user.id) {
+  const pet = getPetOfMatch(match);
+  if (!canAccessMatch(req.user, match, pet)) {
     return res.status(403).json({ erro: 'Sem permissão para remover este match.', codigo: 403 });
   }
-  db.prepare('DELETE FROM adocoes_matches WHERE id = ?').run(matchId);
+  // Termos assinados e adoções concluídas são registros jurídicos e não podem ser apagados
+  if (match.status === 'termo_assinado' || match.status === 'aprovado') {
+    return res.status(422).json({
+      erro: `Processos com status "${match.status}" não podem ser removidos, pois guardam o termo assinado. Peça ao gestor do animal para rejeitar o processo, se for o caso.`,
+      codigo: 422
+    });
+  }
+  try {
+    runInTransaction(() => {
+      db.prepare('DELETE FROM adocoes_matches WHERE id = ?').run(matchId);
+      // Sem outros processos ativos, o animal volta a ficar disponível
+      const otherActive = db.prepare("SELECT id FROM adocoes_matches WHERE animal_id = ? AND status IN ('pendente', 'termo_enviado', 'termo_assinado')").get(match.animal_id);
+      if (!otherActive && pet && pet.status === 'em_processo') {
+        db.prepare("UPDATE animais SET status = 'disponivel' WHERE id = ?").run(pet.id);
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ erro: 'Erro ao remover processo de adoção.', codigo: 500 });
+  }
   return res.status(200).json({ mensagem: 'Processo de adoção removido com sucesso.', id: matchId });
 });
 
@@ -1224,7 +1350,7 @@ app.get('/api/matches/:id/messages', authenticateToken, (req, res) => {
   if (!match) {
     return res.status(404).json({ erro: 'Match não encontrado.', codigo: 404 });
   }
-  if (req.user.perfil !== 'ong' && req.user.perfil !== 'admin' && match.adotante_id !== req.user.id) {
+  if (!canAccessMatch(req.user, match, getPetOfMatch(match))) {
     return res.status(403).json({ erro: 'Acesso negado às mensagens deste chat.', codigo: 403 });
   }
 
@@ -1253,7 +1379,8 @@ app.post('/api/matches/:id/messages', authenticateToken, (req, res) => {
     if (!match) {
       return res.status(404).json({ erro: 'Match não encontrado.', codigo: 404 });
     }
-    if (req.user.perfil !== 'ong' && req.user.perfil !== 'admin' && match.adotante_id !== req.user.id) {
+    const pet = getPetOfMatch(match);
+    if (!canAccessMatch(req.user, match, pet)) {
       return res.status(403).json({ erro: 'Você não tem permissão para enviar mensagens neste chat.', codigo: 403 });
     }
 
@@ -1267,10 +1394,12 @@ app.post('/api/matches/:id/messages', authenticateToken, (req, res) => {
       return res.status(400).json({ erro: 'O texto da mensagem excede o limite máximo permitido (5.000 caracteres).', codigo: 400 });
     }
 
-    const senderRole = (req.user.perfil === 'ong' || req.user.perfil === 'admin') ? 'ong' : 'user';
+    // O adotante titular fala como "user"; o gestor do animal (ONG/Protetor/Admin) fala como "ong"
+    const isGestor = match.adotante_id !== req.user.id && canManagePet(req.user, pet);
+    const senderRole = isGestor ? 'ong' : 'user';
 
-    // Apenas ONGs ou Admins podem emitir mensagens de termo (SEC-24)
-    const isTermo = ((req.user.perfil === 'ong' || req.user.perfil === 'admin') && (req.body.is_termo || req.body.isTermo)) ? 1 : 0;
+    // Apenas o gestor do animal pode emitir mensagens de termo (SEC-24)
+    const isTermo = (isGestor && (req.body.is_termo || req.body.isTermo)) ? 1 : 0;
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const result = db.prepare(`
@@ -1350,6 +1479,7 @@ app.post('/api/resgates', authenticateToken, requireRole('ong', 'protetor', 'adm
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
+    const { petId, custodiaId } = runInTransaction(() => {
     const result = insertPet.run(
       String(nome).trim(),
       finalSpecies,
@@ -1412,6 +1542,8 @@ app.post('/api/resgates', authenticateToken, requireRole('ong', 'protetor', 'adm
         visibilidade: 'publico'
       });
     }
+    return { petId, custodiaId };
+    });
 
     const createdPet = db.prepare('SELECT * FROM animais WHERE id = ?').get(petId);
     return res.status(201).json({
@@ -1479,7 +1611,9 @@ app.get('/api/pets/:id/prontuario', (req, res) => {
     const isTutor = user && Boolean(db.prepare("SELECT id FROM adocoes_matches WHERE animal_id = ? AND adotante_id = ? AND status = 'aprovado'").get(petId, user.id));
 
     let sql = 'SELECT p.*, u.nome as autor_nome, u.perfil as autor_perfil FROM prontuario_eventos p JOIN usuarios u ON p.autor_id = u.id WHERE p.animal_id = ?';
-    if (!isManager && !isTutor) {
+    if (!isManager && isTutor) {
+      sql += " AND p.visibilidade IN ('publico', 'tutor')"; // eventos "interno" são só da gestão
+    } else if (!isManager) {
       sql += " AND p.visibilidade = 'publico'";
     }
     sql += ' ORDER BY p.ocorrido_em DESC, p.id DESC';
@@ -1554,12 +1688,15 @@ app.get('/api/pets/:id/prontuario/integridade', (req, res) => {
     if (!pet) return res.status(404).json({ erro: 'Animal não encontrado.', codigo: 404 });
 
     const relatorio = verifyProntuarioIntegrity(petId);
-    recordAuditLog({
-      evento: relatorio.integridade_integra ? 'AUDITORIA_PRONTUARIO_OK' : 'AUDITORIA_PRONTUARIO_ADULTERADO',
-      categoria: 'INTEGRIDADE',
-      ip_origem: req.ip || req.socket.remoteAddress,
-      detalhes: { animal_id: petId, integra: relatorio.integridade_integra, adulterados: relatorio.eventos_adulterados.length }
-    });
+    // Rota pública: só registra em auditoria quando há adulteração (evita inflar a tabela com consultas anônimas)
+    if (!relatorio.integridade_integra) {
+      recordAuditLog({
+        evento: 'AUDITORIA_PRONTUARIO_ADULTERADO',
+        categoria: 'INTEGRIDADE',
+        ip_origem: req.ip || req.socket.remoteAddress,
+        detalhes: { animal_id: petId, integra: false, adulterados: relatorio.eventos_adulterados.length }
+      });
+    }
 
     return res.status(200).json({
       animal_id: pet.id,
@@ -1850,6 +1987,19 @@ app.post('/api/meus-pets/:id/acompanhamento', authenticateToken, (req, res) => {
     const { tipo, peso_kg, vacina_nome, data, proxima_dose, veterinario, clinica, observacao } = req.body || {};
     const dataEvento = data || new Date().toISOString().split('T')[0];
 
+    if (!isValidIsoDate(dataEvento)) {
+      return res.status(400).json({ erro: 'O campo "data" deve estar no formato AAAA-MM-DD.', codigo: 400 });
+    }
+    if (proxima_dose && !isValidIsoDate(proxima_dose)) {
+      return res.status(400).json({ erro: 'O campo "proxima_dose" deve estar no formato AAAA-MM-DD.', codigo: 400 });
+    }
+    if (tipo === 'peso' || (peso_kg !== undefined && peso_kg !== null && peso_kg !== '')) {
+      const pesoNum = Number(peso_kg);
+      if (!Number.isFinite(pesoNum) || pesoNum <= 0 || pesoNum > 200) {
+        return res.status(400).json({ erro: 'Informe um "peso_kg" numérico entre 0 e 200.', codigo: 400 });
+      }
+    }
+
     const activeCustodia = db.prepare('SELECT id FROM custodias WHERE animal_id = ? AND fim IS NULL').get(petId);
     const custodiaId = activeCustodia ? activeCustodia.id : null;
 
@@ -1939,8 +2089,7 @@ app.get('/api/tutor/indicacao', authenticateToken, (req, res) => {
   try {
     let indicacao = db.prepare('SELECT * FROM indicacoes_adocao WHERE tutor_id = ? LIMIT 1').get(req.user.id);
     if (!indicacao) {
-      const codigo = `PATINHAS-${req.user.id}-${Math.floor(1000 + Math.random() * 9000)}`;
-      db.prepare("INSERT INTO indicacoes_adocao (tutor_id, codigo, status) VALUES (?, ?, 'gerado')").run(req.user.id, codigo);
+      db.prepare("INSERT INTO indicacoes_adocao (tutor_id, codigo, status) VALUES (?, ?, 'gerado')").run(req.user.id, gerarCodigoIndicacao(req.user.id));
       indicacao = db.prepare('SELECT * FROM indicacoes_adocao WHERE tutor_id = ? LIMIT 1').get(req.user.id);
     }
 
@@ -1977,9 +2126,9 @@ app.get('/api/security/audit-logs', authenticateToken, requireRole('ong', 'admin
 function buildFullStatePayload(reqUser = null) {
   const petRows = db.prepare('SELECT * FROM animais ORDER BY id ASC').all();
   let matchRows = [];
-  if (reqUser && (reqUser.perfil === 'ong' || reqUser.perfil === 'admin')) {
+  if (reqUser && reqUser.perfil === 'admin') {
     matchRows = db.prepare('SELECT * FROM adocoes_matches ORDER BY id ASC').all();
-  } else if (reqUser && reqUser.perfil === 'protetor') {
+  } else if (reqUser && (reqUser.perfil === 'ong' || reqUser.perfil === 'protetor')) {
     matchRows = db.prepare(`
       SELECT m.* FROM adocoes_matches m
       JOIN animais a ON m.animal_id = a.id
@@ -2022,152 +2171,14 @@ app.get('/api/state', authenticateToken, (req, res) => {
   }
 });
 
-// PUT /api/state - Requer autenticação e perfil ONG ou Admin (SEC-13, SEC-14)
+// PUT /api/state - DESCONTINUADA (410 Gone)
+// A antiga sincronização em massa apagava animais/processos de todas as ONGs, burlava a máquina de
+// estados e o prontuário append-only. Toda escrita agora passa pelas rotas dedicadas.
 app.put('/api/state', authenticateToken, (req, res) => {
-  try {
-    if (req.user.perfil !== 'ong' && req.user.perfil !== 'admin') {
-      return res.status(403).json({ erro: 'Acesso negado. Apenas administradores e ONGs podem sincronizar estado completo.', codigo: 403 });
-    }
-
-    const { pets, matches, chats } = req.body || {};
-    const ongRow = db.prepare("SELECT id FROM usuarios WHERE perfil = 'ong' ORDER BY id ASC LIMIT 1").get();
-    const defaultOngId = ongRow ? ongRow.id : 1;
-    const adopterRow = db.prepare("SELECT id FROM usuarios WHERE perfil = 'adotante' ORDER BY id ASC LIMIT 1").get();
-    const defaultAdopterId = adopterRow ? adopterRow.id : 2;
-
-    if (Array.isArray(pets) && pets.length > 0) {
-      const incomingIds = pets.map(p => Number(p.id)).filter(id => !Number.isNaN(id));
-      if (incomingIds.length > 0) {
-        const placeholders = incomingIds.map(() => '?').join(',');
-        db.prepare(`DELETE FROM animais WHERE id NOT IN (${placeholders})`).run(...incomingIds);
-      }
-
-      for (const p of pets) {
-        const existing = db.prepare('SELECT id FROM animais WHERE id = ?').get(Number(p.id));
-        const nome = p.nome || p.name || 'Pet';
-        const rawSpecies = p.especie || p.species || 'Cachorro';
-        const especie = ['Cachorro', 'Gato', 'Outro'].includes(rawSpecies)
-          ? rawSpecies
-          : (String(rawSpecies).toLowerCase().includes('gat') ? 'Gato' : 'Cachorro');
-        const raca = p.raca || p.breed || 'SRD';
-        const idade = p.idade || p.age || '1 ano';
-        const rawSize = p.porte || p.size || 'Médio';
-        const porte = ['Pequeno', 'Médio', 'Grande'].includes(rawSize) ? rawSize : 'Médio';
-        const rawGender = p.sexo || p.gender || 'Macho';
-        const sexo = ['Macho', 'Fêmea'].includes(rawGender) ? rawGender : 'Macho';
-        const distancia = p.distancia || p.dist || '3km';
-        const descricao = p.descricao || p.about || p.desc || 'Animal resgatado disponível para adoção responsável.';
-        const foto_url = p.foto_url || p.img || '';
-        const status = ['disponivel', 'em_processo', 'adotado'].includes(p.status) ? p.status : 'disponivel';
-        const ong_nome = p.ong_nome || p.ong || 'ONG Patinhas Natal';
-
-        if (existing) {
-          db.prepare(`
-            UPDATE animais
-            SET nome = ?, especie = ?, raca = ?, idade = ?, porte = ?, sexo = ?, distancia = ?, descricao = ?, foto_url = ?, status = ?, ong_nome = ?
-            WHERE id = ?
-          `).run(nome, especie, raca, idade, porte, sexo, distancia, descricao, foto_url, status, ong_nome, Number(p.id));
-        } else {
-          db.prepare(`
-            INSERT INTO animais (id, nome, especie, raca, idade, porte, sexo, distancia, descricao, foto_url, status, ong_id, ong_nome)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).run(Number(p.id), nome, especie, raca, idade, porte, sexo, distancia, descricao, foto_url, status, defaultOngId, ong_nome);
-        }
-      }
-    }
-
-    if (Array.isArray(matches)) {
-      const incomingMatchIds = matches.map(m => Number(m.id)).filter(id => !Number.isNaN(id));
-      if (incomingMatchIds.length > 0) {
-        const placeholders = incomingMatchIds.map(() => '?').join(',');
-        db.prepare(`DELETE FROM adocoes_matches WHERE id NOT IN (${placeholders})`).run(...incomingMatchIds);
-      }
-
-      for (const m of matches) {
-        const matchId = Number(m.id);
-        const petId = Number(m.animal_id || m.petId);
-        const petExists = db.prepare('SELECT id FROM animais WHERE id = ?').get(petId);
-        if (!petExists) continue;
-
-        const adopterId = Number(m.adotante_id || m.userId) || defaultAdopterId;
-        const termoEnviado = (m.termo_enviado || m.termoEnviado || m.status === 'termo_enviado' || m.status === 'termo_assinado' || m.status === 'aprovado') ? 1 : 0;
-        const termoAssinado = (m.termo_assinado || m.termoAssinado || m.status === 'termo_assinado' || m.status === 'aprovado') ? 1 : 0;
-        let status = m.status || 'pendente';
-        if (status === 'pendente' && termoAssinado) status = 'termo_assinado';
-        else if (status === 'pendente' && termoEnviado) status = 'termo_enviado';
-
-        const existingMatch = db.prepare('SELECT id FROM adocoes_matches WHERE id = ?').get(matchId);
-        if (existingMatch) {
-          db.prepare(`
-            UPDATE adocoes_matches
-            SET status = ?, termo_enviado = ?, termo_enviado_em = ?, termo_assinado = ?, assinatura_digital = ?, termo_assinado_em = ?
-            WHERE id = ?
-          `).run(
-            status,
-            termoEnviado,
-            m.termo_enviado_em || m.termoEnviadoAt || m.termoEnviadoEm || null,
-            termoAssinado,
-            m.assinatura_digital || m.assinaturaNome || null,
-            m.termo_assinado_em || m.termoAssinadoAt || m.termoAssinadoEm || null,
-            matchId
-          );
-        } else {
-          const dup = db.prepare('SELECT id FROM adocoes_matches WHERE animal_id = ? AND adotante_id = ?').get(petId, adopterId);
-          if (!dup) {
-            db.prepare(`
-              INSERT INTO adocoes_matches (id, animal_id, adotante_id, status, termo_enviado, termo_enviado_em, termo_assinado, assinatura_digital, termo_assinado_em, data_match)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).run(
-              matchId,
-              petId,
-              adopterId,
-              status,
-              termoEnviado,
-              m.termo_enviado_em || m.termoEnviadoAt || m.termoEnviadoEm || null,
-              termoAssinado,
-              m.assinatura_digital || m.assinaturaNome || null,
-              m.termo_assinado_em || m.termoAssinadoAt || m.termoAssinadoEm || null,
-              m.data_match || m.date || new Date().toLocaleDateString('pt-BR')
-            );
-          }
-        }
-
-        const targetMatchRow = db.prepare('SELECT id FROM adocoes_matches WHERE id = ? OR (animal_id = ? AND adotante_id = ?)').get(matchId, petId, adopterId);
-        const matchMessages = Array.isArray(chats)
-          ? chats.filter(c => String(c.matchId) === String(m.id) || String(c.matchId) === String(targetMatchRow?.id))
-          : (Array.isArray(m.messages) ? m.messages : null);
-
-        if (targetMatchRow && Array.isArray(matchMessages)) {
-          db.prepare('DELETE FROM mensagens WHERE match_id = ?').run(targetMatchRow.id);
-          const insertMsg = db.prepare(`
-            INSERT INTO mensagens (match_id, remetente_id, remetente_perfil, texto, is_termo, horario)
-            VALUES (?, ?, ?, ?, ?, ?)
-          `);
-          for (const msg of matchMessages) {
-            const sender = msg.sender === 'ong' || msg.remetente_perfil === 'ong' ? 'ong' : 'user';
-            const senderId = sender === 'ong' ? defaultOngId : adopterId;
-            const txt = String(msg.text || msg.texto || '').trim();
-            if (!txt) continue;
-            insertMsg.run(
-              targetMatchRow.id,
-              senderId,
-              sender,
-              txt,
-              msg.isTermo || msg.is_termo || txt.includes('[TERMO DE ADOÇÃO RESPONSÁVEL]') ? 1 : 0,
-              msg.time || msg.horario || '12:00'
-            );
-          }
-        }
-      }
-    }
-
-    return res.status(200).json({
-      sucesso: true,
-      ...buildFullStatePayload(req.user)
-    });
-  } catch (err) {
-    return res.status(500).json({ erro: 'Erro ao sincronizar estado no banco SQLite.' });
-  }
+  return res.status(410).json({
+    erro: 'Rota descontinuada. Use as rotas dedicadas: /api/pets, /api/resgates, /api/matches/{id}/enviar-termo, /api/matches/{id}/assinar-termo, /api/matches/{id}/status e /api/matches/{id}/messages.',
+    codigo: 410
+  });
 });
 
 // ============================================================================
