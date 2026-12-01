@@ -49,7 +49,7 @@
     </div>
     <div class="input-group">
       <label>Senha</label>
-      <div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="reg-senha" placeholder="Mínimo 4 caracteres"></div>
+      <div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="reg-senha" placeholder="Mínimo 8 caracteres"></div>
     </div>
 
     <button id="btn-registrar" class="btn btn-primary" style="margin-top:8px;" onclick="registrarUsuario()">
@@ -63,7 +63,7 @@
 const perfilEscolhido = localStorage.getItem('cadastro_perfil') || 'adotante';
 document.getElementById('perfil-label').textContent =
   perfilEscolhido === 'ong'
-    ? 'Cadastro de Perfil Institucional: ONG / Protetor'
+    ? 'Cadastro Institucional: ONG / Protetor (a conta nasce como adotante e o perfil institucional é liberado pela administração)'
     : 'Cadastro de Perfil: Candidato Adotante';
 
 function showRegFeedback(type, msg) {
@@ -101,8 +101,8 @@ async function registrarUsuario() {
     showRegFeedback('error', '⚠️ Informe um endereço de e-mail válido.');
     return;
   }
-  if (senha.length < 4) {
-    showRegFeedback('error', '⚠️ A senha deve conter no mínimo 4 caracteres.');
+  if (senha.length < 8) {
+    showRegFeedback('error', '⚠️ A senha deve conter no mínimo 8 caracteres.');
     return;
   }
 
@@ -134,19 +134,10 @@ async function registrarUsuario() {
       return;
     }
 
-    // Fallback local seguro caso o servidor local não esteja ativo (nunca armazena senha em texto claro)
-    const localUsers = JSON.parse(localStorage.getItem('local_registered_users') || '[]');
-    const digits = String(cpf).replace(/\D/g, '');
-    const cpfMasked = digits.length === 11 ? `***.${digits.slice(3, 6)}.${digits.slice(6, 9)}-**` : '***';
-    const senhaDigest = window.PatinhasAPI && PatinhasAPI.sha256Hex ? await PatinhasAPI.sha256Hex(senha) : '';
-    const newUser = { id: Date.now(), nome, cpf: cpfMasked, telefone, email, senha_digest_sha256: senhaDigest, perfil: 'adotante' };
-    localUsers.push(newUser);
-    localStorage.setItem('local_registered_users', JSON.stringify(localUsers));
-    PatinhasAPI.setAuthSession('offline-jwt-' + newUser.id, newUser);
-    showRegFeedback('success', '✅ Cadastro confirmado! Redirecionando...');
-    setTimeout(() => {
-      window.location.href = perfilEscolhido === 'ong' ? '15-painel-ong.html' : '05-home-swipe.html';
-    }, 500);
+    // Sem servidor não há cadastro: nenhuma credencial (nem derivada da senha) é guardada no aparelho
+    btn.disabled = false;
+    btn.textContent = 'Criar minha conta 🎉';
+    showRegFeedback('error', '⚠️ Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.');
   }
 }
 </script>

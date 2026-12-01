@@ -1,5 +1,7 @@
-// Suíte QA – Patinhas API. Executa contra cópia isolada (sandbox) do backend.
-// Rodar: cd qa && node --test api.test.js
+// Suíte QA – Patinhas API. Executa contra um banco SQLite em memória (isolado):
+// o banco de desenvolvimento backend/patinhas.sqlite nunca é tocado pelos testes.
+// Rodar: cd backend && npm test
+process.env.PATINHAS_DB_PATH = process.env.PATINHAS_DB_PATH || ':memory:';
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -52,10 +54,10 @@ describe('AUTH – funcional', () => {
     const r = await call('POST', '/api/auth/register', { body: { nome: 'Teste QA', email: `qa${Date.now()}@t.com`, senha: 'abcd1234' } });
     assert.equal(r.status, 201); assert.equal(r.data.usuario.perfil, 'adotante');
   });
-  test('registro e-mail duplicado → 409', async () => { assert.equal((await call('POST', '/api/auth/register', { body: { nome: 'Dup Lic', email: 'LUCAS@ifrn.edu.br', senha: 'abcd' } })).status, 409); });
+  test('registro e-mail duplicado → 409', async () => { assert.equal((await call('POST', '/api/auth/register', { body: { nome: 'Dup Lic', email: 'LUCAS@ifrn.edu.br', senha: 'abcd1234' } })).status, 409); });
   test('registro nome curto → 400', async () => { assert.equal((await call('POST', '/api/auth/register', { body: { nome: 'a', email: 'a@a.com', senha: 'abcd' } })).status, 400); });
   test('registro e-mail inválido → 400', async () => { assert.equal((await call('POST', '/api/auth/register', { body: { nome: 'Abc', email: 'semarroba', senha: 'abcd' } })).status, 400); });
-  test('registro senha < 4 → 400', async () => { assert.equal((await call('POST', '/api/auth/register', { body: { nome: 'Abc', email: 'x@x.com', senha: '123' } })).status, 400); });
+  test('registro senha < 8 → 400', async () => { assert.equal((await call('POST', '/api/auth/register', { body: { nome: 'Abc', email: 'x@x.com', senha: '1234567' } })).status, 400); });
   test('/auth/me não vaza senha_hash', async () => { const r = await call('GET', '/api/auth/me', { token: lucas }); assert.equal(r.status, 200); assert.equal(r.data.usuario.senha_hash, undefined); });
   test('JSON malformado → 400 (não 500)', async () => { const r = await call('POST', '/api/auth/login', { body: '{bad json' }); assert.equal(r.status, 400); });
 });
@@ -182,7 +184,8 @@ describe('Máquina de estados do match', () => {
   test('BUG-01 aprovar com exigir_termo:false deveria ser ignorado (bypass da assinatura)', async () => {
     const tk = (await call('POST', '/api/auth/register', { body: { nome: 'Bypass Termo', email: `bp${Date.now()}@t.com`, senha: 'abcd1234' } })).data.token;
     const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: 3 } })).data;
-    const r = await call('PATCH', `/api/matches/${m.id}/status`, { token: ong, body: { status: 'aprovado', exigir_termo: false } });
+    // Nala (id 3) pertence ao Gatil; o Admin gerencia qualquer animal, então só a regra do termo pode barrar
+    const r = await call('PATCH', `/api/matches/${m.id}/status`, { token: admin, body: { status: 'aprovado', exigir_termo: false } });
     assert.equal(r.status, 422, 'FALHA DE REGRA: aprovou sem termo assinado via flag exigir_termo:false');
   });
   test('BUG-02 aprovar match deveria rejeitar automaticamente os demais interessados no mesmo pet', async () => {
@@ -642,5 +645,127 @@ describe('Atividade 4 – Segurança da Informação (SHA-256, LGPD, BOLA, TLS &
     assert.equal(tlsResp.status, 200);
     assert.ok(tlsResp.headers['strict-transport-security'] && tlsResp.headers['strict-transport-security'].includes('max-age=31536000'));
     assert.ok(tlsResp.cipher && tlsResp.cipher.version && tlsResp.cipher.version.includes('TLS'), 'Conexão não utilizou protocolo TLS');
+  });
+});
+
+// ============================================================================
+// Revisão técnica (dez/2026): regressões dos problemas encontrados na revisão do projeto
+// ============================================================================
+describe('Revisão técnica – máquina de estados, BOLA e preservação de registros', () => {
+  const novoAdotante = async (prefixo) => {
+    const r = await call('POST', '/api/auth/register', { body: { nome: `Revisao ${prefixo}`, email: `${prefixo}${Date.now()}@t.com`, senha: 'abcd1234' } });
+    return r.data.token;
+  };
+
+  test('REV-01 PUT /api/state autenticado é descontinuado (410) e não apaga o catálogo', async () => {
+    const antes = (await call('GET', '/api/pets')).data.length;
+    const r = await call('PUT', '/api/state', { token: admin, body: { pets: [{ id: 1, nome: 'X' }], matches: [] } });
+    assert.equal(r.status, 410);
+    assert.equal((await call('GET', '/api/pets')).data.length, antes);
+  });
+
+  test('REV-02 adotante não reativa processo rejeitado assinando o termo (422)', async () => {
+    const tk = await novoAdotante('rej');
+    const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: 7 } })).data;
+    assert.equal((await call('POST', `/api/matches/${m.id}/enviar-termo`, { token: ong })).status, 200);
+    assert.equal((await call('PATCH', `/api/matches/${m.id}/status`, { token: ong, body: { status: 'rejeitado' } })).status, 200);
+    assert.equal((await call('POST', `/api/matches/${m.id}/assinar-termo`, { token: tk, body: {} })).status, 422);
+    assert.equal((await call('GET', '/api/pets/7')).data.status, 'disponivel');
+  });
+
+  test('REV-03 termo já assinado/aprovado não pode ser reassinado (evita custódia duplicada)', async () => {
+    const mia = (await call('GET', '/api/matches', { token: lucas })).data.find(x => x.animal_id === 10);
+    assert.equal(mia.status, 'aprovado');
+    assert.equal((await call('POST', `/api/matches/${mia.id}/assinar-termo`, { token: lucas, body: { assinatura_digital: 'Outra Pessoa' } })).status, 422);
+  });
+
+  test('REV-04 PATCH não força as etapas termo_enviado/termo_assinado e enviar-termo não regride processo assinado', async () => {
+    const tk = await novoAdotante('pat');
+    const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: 11 } })).data;
+    assert.equal((await call('PATCH', `/api/matches/${m.id}/status`, { token: ong, body: { status: 'termo_enviado' } })).status, 422);
+    assert.equal((await call('POST', `/api/matches/${m.id}/enviar-termo`, { token: ong })).status, 200);
+    assert.equal((await call('PATCH', `/api/matches/${m.id}/status`, { token: ong, body: { status: 'termo_assinado' } })).status, 422);
+    assert.equal((await call('POST', `/api/matches/${m.id}/assinar-termo`, { token: tk, body: { assinatura_digital: 'Revisao pat' } })).status, 200);
+    assert.equal((await call('POST', `/api/matches/${m.id}/enviar-termo`, { token: ong })).status, 422);
+  });
+
+  test('REV-05 ONG não lê nem decide processos de animais de outra ONG (BOLA)', async () => {
+    const tk = await novoAdotante('bola');
+    const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: 13 } })).data; // Simba é do Gatil
+    assert.equal((await call('GET', `/api/matches/${m.id}/messages`, { token: ong })).status, 403);
+    assert.equal((await call('POST', `/api/matches/${m.id}/enviar-termo`, { token: ong })).status, 403);
+    assert.equal((await call('PATCH', `/api/matches/${m.id}/status`, { token: ong, body: { status: 'rejeitado' } })).status, 403);
+    assert.ok(!(await call('GET', '/api/matches', { token: ong })).data.some(x => x.id === m.id));
+    const gatil = await login('contato@gatamor.com.br', 'admin');
+    assert.equal((await call('POST', `/api/matches/${m.id}/enviar-termo`, { token: gatil })).status, 200);
+  });
+
+  test('REV-06 protetor conduz a adoção dos animais que ele mesmo resgatou', async () => {
+    const resgate = await call('POST', '/api/resgates', { token: protetor, body: { nome: 'Pingo Revisao', status: 'disponivel' } });
+    assert.equal(resgate.status, 201);
+    const tk = await novoAdotante('prot');
+    const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: resgate.data.animal.id } })).data;
+    assert.equal((await call('GET', `/api/matches/${m.id}/messages`, { token: protetor })).status, 200);
+    assert.equal((await call('POST', `/api/matches/${m.id}/enviar-termo`, { token: protetor })).status, 200);
+    assert.ok((await call('GET', '/api/matches', { token: protetor })).data.some(x => x.id === m.id));
+  });
+
+  test('REV-07 processo aprovado não pode ser apagado; apagar processo pendente devolve o animal', async () => {
+    const mia = (await call('GET', '/api/matches', { token: lucas })).data.find(x => x.animal_id === 10);
+    assert.equal((await call('DELETE', `/api/matches/${mia.id}`, { token: lucas })).status, 422);
+    const tk = await novoAdotante('del');
+    const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: 12 } })).data;
+    assert.equal((await call('GET', '/api/pets/12')).data.status, 'em_processo');
+    assert.equal((await call('DELETE', `/api/matches/${m.id}`, { token: tk })).status, 200);
+    assert.equal((await call('GET', '/api/pets/12')).data.status, 'disponivel');
+  });
+
+  test('REV-08 animal com prontuário não pode ser excluído (prontuário append-only)', async () => {
+    const r = await call('DELETE', '/api/pets/2', { token: ong }); // Luna tem prontuário e adoção
+    assert.equal(r.status, 409);
+    assert.equal((await call('GET', '/api/pets/2')).status, 200);
+  });
+
+  test('REV-09 acompanhamento valida peso e datas (400)', async () => {
+    assert.equal((await call('POST', '/api/meus-pets/10/acompanhamento', { token: lucas, body: { tipo: 'peso' } })).status, 400);
+    assert.equal((await call('POST', '/api/meus-pets/10/acompanhamento', { token: lucas, body: { tipo: 'vacina', vacina_nome: 'V4', data: '31/12/2026' } })).status, 400);
+  });
+
+  test('REV-10 cadeia SHA-256 cobre dados clínicos e não sela automaticamente eventos inseridos fora da API', async () => {
+    const { db } = require('./database');
+    const novo = await call('POST', '/api/pets/8/prontuario', { token: await login('contato@gatamor.com.br', 'admin'), body: { tipo: 'consulta', titulo: 'Consulta revisao', dados: { dose: '1ml' } } });
+    assert.equal(novo.status, 201);
+    assert.equal((await call('GET', '/api/pets/8/prontuario/integridade')).data.integridade_integra, true);
+    db.prepare('UPDATE prontuario_eventos SET dados_json = ? WHERE id = ?').run(JSON.stringify({ dose: '10ml' }), novo.data.evento.id);
+    assert.equal((await call('GET', '/api/pets/8/prontuario/integridade')).data.integridade_integra, false);
+    db.prepare('UPDATE prontuario_eventos SET dados_json = ? WHERE id = ?').run(JSON.stringify({ dose: '1ml' }), novo.data.evento.id);
+    db.prepare("INSERT INTO prontuario_eventos (animal_id, autor_id, tipo, titulo, ocorrido_em) VALUES (8, 1, 'observacao', 'Inserido direto', '2026-01-01')").run();
+    assert.equal((await call('GET', '/api/pets/8/prontuario/integridade')).data.integridade_integra, false);
+  });
+
+  test('REV-11 tutor não vê eventos de visibilidade "interno" do prontuário', async () => {
+    const gatil = await login('contato@gatamor.com.br', 'admin');
+    await call('POST', '/api/pets/10/prontuario', { token: gatil, body: { tipo: 'observacao', titulo: 'Nota interna revisao', visibilidade: 'interno' } });
+    const r = await call('GET', '/api/pets/10/prontuario', { token: lucas });
+    assert.ok(!r.data.eventos.some(e => e.visibilidade === 'interno'));
+  });
+
+  test('REV-12 cliente web não embute credenciais nem guarda derivado de senha; segredo JWT fora do git', () => {
+    const fs = require('node:fs');
+    const dbJs = fs.readFileSync(path.join(__dirname, '../db.js'), 'utf8');
+    assert.ok(!dbJs.includes("senha: '123456'"), 'db.js ainda faz login automático com credencial embutida');
+    const cadastro = fs.readFileSync(path.join(__dirname, '../03-cadastro-dados.html'), 'utf8');
+    assert.ok(!cadastro.includes('local_registered_users'), 'cadastro offline ainda grava usuário/senha no localStorage');
+    const gitignore = fs.readFileSync(path.join(__dirname, '../.gitignore'), 'utf8');
+    assert.ok(gitignore.includes('.jwt_secret'));
+  });
+
+  // Mantido por último: bloqueia o IP local por 1 minuto
+  test('REV-13 rate limit por IP barra password spraying (muitas contas diferentes)', async () => {
+    let ultimo = 0;
+    for (let i = 0; i < 31; i++) {
+      ultimo = (await call('POST', '/api/auth/login', { body: { email: `spray${i}@t.com`, senha: 'errada123' } })).status;
+    }
+    assert.equal(ultimo, 429);
   });
 });

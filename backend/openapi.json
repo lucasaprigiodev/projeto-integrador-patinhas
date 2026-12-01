@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API REST Patinhas - Plataforma de Adoção Responsável",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "description": "Documentação oficial OpenAPI 3.0 da Arquitetura Distribuída do **Projeto Integrador Patinhas (IFRN Campus Natal Zona Leste)**.\n\n### Arquitetura e Segurança (Etapa 4)\n- **Persistência**: Banco de dados relacional **SQLite** com integridade referencial (`PRAGMA foreign_keys = ON`) e transações ACID.\n- **Autenticação & Senhas**: Baseada em **Token JWT (Bearer Token)** assinado via HMAC-SHA256 e hashing de senhas com Scrypt + Salt aleatório individual.\n- **Integridade Criptográfica SHA-256**: Termos de Adoção assinados digitalmente e eventos do Prontuário Veterinário são selados em cadeia SHA-256 (`hash_anterior` -> `hash_sha256`), auditáveis em tempo real.\n- **Proteção LGPD**: Mascaramento automático de CPF (`***.XXX.XXX-**`) em listagens e isolamento estrito de dados (BOLA/IDOR).\n- **Controle de Acesso Baseado em Papel (RBAC)**: Perfis `adotante`, `protetor`, `ong` e `admin`.\n\n### Máquina de Estados do Fluxo de Adoção\n`pendente` ➔ `termo_enviado` (Ação exclusiva da ONG) ➔ `termo_assinado` (Ação exclusiva do Adotante titular + SHA-256) ➔ `aprovado` ou `rejeitado` (Ação exclusiva da ONG).",
     "contact": {
       "name": "Lucas Aprígio da Silva - IFRN Natal Zona Leste",
@@ -92,7 +92,7 @@
           },
           "senha": {
             "type": "string",
-            "minLength": 4,
+            "minLength": 8,
             "description": "Senha de acesso (armazenada com hash criptográfico Scrypt).",
             "example": "senhaSegura123"
           },
@@ -495,7 +495,7 @@
                 },
                 "example": {
                   "erro": "Dados inválidos",
-                  "detalhes": "Os campos nome, email e senha (mínimo 4 caracteres) são obrigatórios.",
+                  "detalhes": "Os campos nome, email e senha (mínimo 8 caracteres) são obrigatórios.",
                   "codigo": 400
                 }
               }
@@ -787,7 +787,7 @@
         "tags": [
           "2. Animais (Pets)"
         ],
-        "summary": "Remover um animal (Exclusivo ONG)",
+        "summary": "Remover um animal sem histórico (ONG/Protetor dono ou Admin)",
         "security": [
           {
             "BearerAuth": []
@@ -826,8 +826,23 @@
           },
           "404": {
             "description": "Animal não encontrado."
+          },
+          "409": {
+            "description": "Animal possui prontuário ou processos de adoção.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "erro": "Este animal possui prontuário ou processos de adoção registrados e não pode ser excluído. Altere o status do animal em vez de excluí-lo.",
+                  "codigo": 409
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Animais com prontuário ou processos de adoção não podem ser excluídos (o prontuário é append-only): altere o status do animal."
       },
       "put": {
         "tags": [
@@ -892,7 +907,7 @@
           "3. Adoções e Matches (Fluxo de Estados)"
         ],
         "summary": "Listar matches de adoção conforme permissão do usuário",
-        "description": "Se autenticado como `ong`, retorna todas as solicitações de adoção. Se autenticado como `adotante`, retorna exclusivamente os matches pertencentes ao próprio usuário.",
+        "description": "Admin vê todos os processos; ONG e Protetor veem os processos dos animais que gerenciam e as próprias solicitações; Adotante vê apenas os seus.",
         "security": [
           {
             "BearerAuth": []
@@ -989,8 +1004,8 @@
         "tags": [
           "3. Adoções e Matches (Fluxo de Estados)"
         ],
-        "summary": "Enviar Termo de Adoção Responsável ao Candidato (Exclusivo ONG)",
-        "description": "Realiza a transição de estado `pendente` ➔ `termo_enviado` e insere o Card Oficial do Termo no chat do candidato. **Restrito ao perfil `ong`**.",
+        "summary": "Enviar Termo de Adoção Responsável ao Candidato (Gestor do animal)",
+        "description": "Transição `pendente` ➔ `termo_enviado` e inserção do card oficial do termo no chat. Restrito ao gestor do animal (ONG ou Protetor que o cadastrou) ou Admin. Só é aceito a partir de `pendente`.",
         "security": [
           {
             "BearerAuth": []
@@ -1049,10 +1064,24 @@
             }
           },
           "403": {
-            "description": "Apenas a ONG tem permissão para enviar o termo."
+            "description": "Usuário não gerencia o animal deste processo."
           },
           "404": {
             "description": "Match não encontrado."
+          },
+          "422": {
+            "description": "O termo só pode ser enviado a partir do estado pendente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "erro": "Transição de estado inválida: o termo só pode ser enviado a partir do estado \"pendente\" (estado atual: \"termo_assinado\").",
+                  "codigo": 422
+                }
+              }
+            }
           }
         }
       }
@@ -1132,15 +1161,14 @@
             "description": "Usuário não é o adotante titular deste match."
           },
           "422": {
-            "description": "Transição de estado inválida (ex: termo ainda não foi enviado pela ONG).",
+            "description": "Transição de estado inválida: só é possível assinar um termo enviado e ainda não assinado.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "example": {
-                  "erro": "Transição de estado inválida",
-                  "detalhes": "O termo de adoção só pode ser assinado após ser enviado pela ONG (status atual: pendente).",
+                  "erro": "Transição de estado inválida: só é possível assinar um termo enviado e ainda não assinado (estado atual: \"rejeitado\").",
                   "codigo": 422
                 }
               }
@@ -1154,8 +1182,8 @@
         "tags": [
           "3. Adoções e Matches (Fluxo de Estados)"
         ],
-        "summary": "Aprovar ou Rejeitar Adoção (Exclusivo ONG)",
-        "description": "Permite à ONG concluir a adoção (`aprovado`, marcando o animal como `adotado`) ou recusar (`rejeitado`).",
+        "summary": "Aprovar ou Rejeitar Adoção (Gestor do animal: ONG / Protetor dono / Admin)",
+        "description": "Decisão final do gestor do animal. Transições permitidas: `pendente`/`termo_enviado` ➔ `rejeitado`; `termo_assinado` ➔ `aprovado` ou `rejeitado`. As etapas `termo_enviado` e `termo_assinado` têm rotas próprias (enviar-termo e assinar-termo) e retornam 422 aqui. A aprovação é atômica: marca o animal como `adotado`, rejeita os processos concorrentes, transfere a custódia ao tutor, registra o evento `adocao` no prontuário e concede o marco e o código de indicação.",
         "security": [
           {
             "BearerAuth": []
@@ -1184,9 +1212,6 @@
                   "status": {
                     "type": "string",
                     "enum": [
-                      "pendente",
-                      "termo_enviado",
-                      "termo_assinado",
                       "aprovado",
                       "rejeitado"
                     ],
@@ -1216,10 +1241,24 @@
             }
           },
           "403": {
-            "description": "Apenas perfil ONG pode aprovar ou rejeitar adoções."
+            "description": "Apenas o gestor do animal (ONG/Protetor que o cadastrou) ou Admin pode decidir este processo."
           },
           "404": {
             "description": "Match não encontrado."
+          },
+          "422": {
+            "description": "Transição de estado inválida (ex.: aprovar sem termo assinado, regredir status ou animal já adotado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "erro": "Transição de estado inválida: não é permitido transitar de \"pendente\" para \"aprovado\".",
+                  "codigo": 422
+                }
+              }
+            }
           }
         }
       }
@@ -1230,7 +1269,7 @@
           "4. Mensagens (Chat em Tempo Real)"
         ],
         "summary": "Listar mensagens do chat de um Match",
-        "description": "Retorna o histórico de mensagens do match. Apenas o adotante titular ou a ONG podem consultar.",
+        "description": "Retorna o histórico de mensagens do match. Apenas o adotante titular ou a ONG podem consultar. Acesso restrito ao adotante titular e ao gestor do animal (ONG/Protetor dono ou Admin).",
         "security": [
           {
             "BearerAuth": []
@@ -1287,7 +1326,7 @@
           "4. Mensagens (Chat em Tempo Real)"
         ],
         "summary": "Enviar nova mensagem no chat do Match",
-        "description": "Registra uma nova mensagem no banco relacional associada ao `remetente_id` do usuário autenticado.",
+        "description": "Registra uma nova mensagem no banco relacional associada ao `remetente_id` do usuário autenticado. Acesso restrito ao adotante titular e ao gestor do animal (ONG/Protetor dono ou Admin).",
         "security": [
           {
             "BearerAuth": []
@@ -1388,7 +1427,7 @@
           "3. Adoções e Matches (Fluxo de Estados)"
         ],
         "summary": "Remover / Cancelar um processo de adoção (Match)",
-        "description": "Permite ao adotante cancelar seu interesse ou à ONG responsável remover o registro.",
+        "description": "Permite ao adotante ou ao gestor do animal remover um processo ainda em andamento. Processos `termo_assinado` e `aprovado` guardam o termo assinado e não podem ser removidos (422). Sem outros processos ativos, o animal volta a `disponivel`.",
         "security": [
           {
             "BearerAuth": []
@@ -1416,6 +1455,20 @@
           },
           "404": {
             "description": "Match não encontrado."
+          },
+          "422": {
+            "description": "Processo com termo assinado ou adoção concluída não pode ser removido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "erro": "Processos com status \"aprovado\" não podem ser removidos, pois guardam o termo assinado.",
+                  "codigo": 422
+                }
+              }
+            }
           }
         }
       }
@@ -1426,7 +1479,7 @@
           "5. Sincronização de Estado"
         ],
         "summary": "Consultar estado consolidado (Autenticado)",
-        "description": "Retorna a árvore consolidada de pets, matches e histórico para cache no cliente.",
+        "description": "Retorna pets, matches e histórico para cache no cliente. Admin vê todos os processos; ONG e Protetor veem os processos dos animais que gerenciam e as próprias solicitações; Adotante vê apenas os seus.",
         "security": [
           {
             "BearerAuth": []
@@ -1445,34 +1498,33 @@
         "tags": [
           "5. Sincronização de Estado"
         ],
-        "summary": "Sincronizar estado completo no SQLite (Exclusivo ONG / Admin)",
-        "description": "Atualiza o estado persistente garantindo consistência relacional.",
+        "summary": "[DESCONTINUADA] Sincronização em massa do estado (sempre 410)",
+        "description": "Rota descontinuada. A sincronização em massa apagava animais e processos de todas as ONGs, burlava a máquina de estados e o prontuário append-only. Toda escrita deve usar as rotas dedicadas (`/api/pets`, `/api/resgates`, `/api/matches/{id}/enviar-termo`, `/api/matches/{id}/assinar-termo`, `/api/matches/{id}/status`, `/api/matches/{id}/messages`).",
         "security": [
           {
             "BearerAuth": []
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
+        "responses": {
+          "401": {
+            "description": "Não autorizado."
+          },
+          "410": {
+            "description": "Rota descontinuada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "erro": "Rota descontinuada. Use as rotas dedicadas: /api/pets, /api/resgates, /api/matches/{id}/enviar-termo, /api/matches/{id}/assinar-termo, /api/matches/{id}/status e /api/matches/{id}/messages.",
+                  "codigo": 410
+                }
               }
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Estado sincronizado com sucesso."
-          },
-          "401": {
-            "description": "Não autorizado."
-          },
-          "403": {
-            "description": "Apenas ONG ou Admin podem sincronizar o estado global."
-          }
-        }
+        "deprecated": true
       }
     },
     "/api/resgates": {
@@ -1919,6 +1971,20 @@
           },
           "403": {
             "description": "Apenas tutor oficial."
+          },
+          "400": {
+            "description": "Dados inválidos (peso fora de 0–200 kg ou data fora do formato AAAA-MM-DD).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "erro": "Informe um \"peso_kg\" numérico entre 0 e 200.",
+                  "codigo": 400
+                }
+              }
+            }
           }
         }
       }
@@ -2009,7 +2075,7 @@
           "8. Segurança e Integridade SHA-256"
         ],
         "summary": "Auditar cadeia de integridade SHA-256 do Prontuário Veterinário",
-        "description": "Percorre toda a linha do tempo clínica do animal recalculando a cadeia SHA-256 (hash_anterior -> hash_sha256) para detectar qualquer adulteração.",
+        "description": "Percorre toda a linha do tempo clínica do animal recalculando a cadeia SHA-256 (hash_anterior -> hash_sha256) para detectar qualquer adulteração. A cadeia v2 cobre também dados clínicos, agenda, custo, visibilidade e custódia. Consultas íntegras não geram log; adulterações geram AUDITORIA_PRONTUARIO_ADULTERADO.",
         "parameters": [
           {
             "name": "id",

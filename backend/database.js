@@ -8,7 +8,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const DB_PATH = path.join(__dirname, 'patinhas.sqlite');
+// O caminho pode ser trocado por variável de ambiente (ex.: ':memory:' na suíte de testes,
+// para que `npm test` nunca apague o banco de desenvolvimento)
+const DB_PATH = process.env.PATINHAS_DB_PATH || path.join(__dirname, 'patinhas.sqlite');
 const SCHEMA_PATH = path.join(__dirname, 'schema.sql');
 
 // Inicializa a conexão com o banco relacional SQLite persistido em disco
@@ -65,7 +67,33 @@ function computeTermoSha256(match) {
   return computeSha256(payloadCanônico);
 }
 
-function computeProntuarioSha256(evento, hashAnterior = 'GENESIS') {
+// Versão atual do payload canônico do prontuário.
+// v1 (legado): cobria apenas os campos principais do evento.
+// v2: cobre também dados clínicos, agenda, custo, visibilidade e custódia.
+const PRONTUARIO_HASH_VERSAO_ATUAL = 2;
+
+function computeProntuarioSha256(evento, hashAnterior = 'GENESIS', versao = PRONTUARIO_HASH_VERSAO_ATUAL) {
+  if (Number(versao) >= 2) {
+    return computeSha256(JSON.stringify({
+      versao: 2,
+      animal_id: Number(evento.animal_id),
+      custodia_id: evento.custodia_id ? Number(evento.custodia_id) : null,
+      autor_id: Number(evento.autor_id),
+      tipo: String(evento.tipo),
+      titulo: String(evento.titulo || '').trim(),
+      descricao: evento.descricao ? String(evento.descricao).trim() : null,
+      dados_json: evento.dados_json || null,
+      ocorrido_em: String(evento.ocorrido_em || ''),
+      proxima_data: evento.proxima_data || null,
+      profissional: evento.profissional || null,
+      crmv: evento.crmv || null,
+      clinica: evento.clinica || null,
+      custo_centavos: Number(evento.custo_centavos || 0),
+      visibilidade: evento.visibilidade || 'publico',
+      retifica_id: evento.retifica_id ? Number(evento.retifica_id) : null,
+      hash_anterior: hashAnterior || 'GENESIS'
+    }));
+  }
   const payloadCanônico = JSON.stringify({
     animal_id: Number(evento.animal_id),
     autor_id: Number(evento.autor_id),
@@ -122,6 +150,10 @@ function ensureSecurityColumns() {
   if (!prontCols.includes('hash_sha256')) {
     db.exec('ALTER TABLE prontuario_eventos ADD COLUMN hash_sha256 TEXT;');
   }
+  // Linhas antigas ficam com NULL (= versão 1 do payload); novas gravam a versão atual
+  if (!prontCols.includes('hash_versao')) {
+    db.exec('ALTER TABLE prontuario_eventos ADD COLUMN hash_versao INTEGER;');
+  }
 }
 
 function sealExistingIntegrityRecords() {
@@ -131,9 +163,10 @@ function sealExistingIntegrityRecords() {
     const eventos = db.prepare('SELECT * FROM prontuario_eventos WHERE animal_id = ? ORDER BY id ASC').all(row.animal_id);
     let prevHash = 'GENESIS';
     for (const ev of eventos) {
-      const currentHash = computeProntuarioSha256(ev, prevHash);
+      const versao = ev.hash_sha256 ? (ev.hash_versao || 1) : PRONTUARIO_HASH_VERSAO_ATUAL;
+      const currentHash = computeProntuarioSha256(ev, prevHash, versao);
       if (!ev.hash_sha256) {
-        db.prepare('UPDATE prontuario_eventos SET hash_anterior = ?, hash_sha256 = ? WHERE id = ?').run(prevHash, currentHash, ev.id);
+        db.prepare('UPDATE prontuario_eventos SET hash_anterior = ?, hash_sha256 = ?, hash_versao = ? WHERE id = ?').run(prevHash, currentHash, versao, ev.id);
       }
       prevHash = ev.hash_sha256 || currentHash;
     }
@@ -644,9 +677,9 @@ function initDatabase() {
     console.log('[DB] Usuários Teste: lucas@ifrn.edu.br / 123456 | maria@email.com / 123456');
     sealExistingIntegrityRecords();
     db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-  } else {
-    sealExistingIntegrityRecords();
   }
+  // Fora do seed, linhas sem selo NÃO são seladas automaticamente: um evento inserido
+  // direto no banco (sem passar pela API) precisa aparecer como adulterado na auditoria.
 }
 
 initDatabase();
@@ -661,6 +694,7 @@ module.exports = {
   computeTermoSha256,
   computeProntuarioSha256,
   getUltimoHashProntuario,
+  PRONTUARIO_HASH_VERSAO_ATUAL,
   maskCpf,
   recordAuditLog
 };

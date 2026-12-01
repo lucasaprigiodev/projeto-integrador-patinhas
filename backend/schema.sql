@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS prontuario_eventos (
     retifica_id INTEGER,
     hash_anterior TEXT,
     hash_sha256 TEXT,
+    hash_versao INTEGER,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (animal_id) REFERENCES animais(id) ON DELETE CASCADE,
     FOREIGN KEY (custodia_id) REFERENCES custodias(id) ON DELETE SET NULL,

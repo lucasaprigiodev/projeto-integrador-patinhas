@@ -90,3 +90,31 @@ Com o servidor ativo na porta `3000`, acesse:
 - **Documentação Interativa OpenAPI (Swagger UI):** `http://localhost:3000/api-docs`
 - **Especificação OpenAPI 3.0 (JSON):** `http://localhost:3000/api/openapi.json`
 
+
+### Testes automatizados
+
+```bash
+cd backend && npm install && npm test
+```
+
+A suíte (`backend/api.test.js`) roda contra um banco SQLite **em memória**, então `npm test` nunca apaga o `backend/patinhas.sqlite` de desenvolvimento. Para usar outro arquivo de banco, defina `PATINHAS_DB_PATH`.
+
+### Segredo JWT
+
+Em produção, defina `JWT_SECRET` (mínimo 32 caracteres aleatórios). Sem ele, o servidor gera `backend/.jwt_secret` na primeira execução; esse arquivo é local e está no `.gitignore` (nunca deve ser versionado).
+
+### App Android (Capacitor)
+
+```bash
+npx cap sync android && cd android && ./gradlew assembleDebug
+```
+
+- No **emulador**, o app usa `http://10.0.2.2:3000/api` (o `localhost` do computador).
+- Num **celular real** na mesma rede Wi-Fi, toque em **⚙️ Servidor da API** na tela de login e informe o IP do computador (ex.: `http://192.168.0.10:3000`). O HTTP para IPs da rede local só é liberado no build de debug (`android/app/src/debug/res/xml/network_security_config.xml`); o build de release continua bloqueando tráfego sem TLS.
+
+### Regras de negócio protegidas pela API
+
+- Toda escrita passa pelas rotas dedicadas. O antigo `PUT /api/state` foi descontinuado (responde `410`).
+- Fluxo da adoção: `pendente` → `termo_enviado` (gestor do animal, via `enviar-termo`) → `termo_assinado` (somente o adotante, via `assinar-termo`) → `aprovado` ou `rejeitado` (gestor do animal, via `PATCH /status`).
+- "Gestor do animal" é a ONG ou o Protetor que o cadastrou (ou o Admin). Uma ONG não vê nem decide processos de animais de outra ONG.
+- Processos com termo assinado ou adoção aprovada não podem ser apagados, e animais com prontuário não podem ser excluídos.

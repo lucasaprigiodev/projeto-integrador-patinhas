@@ -21,3 +21,7 @@ backend/certs/
 *.log
 .DS_Store
 Thumbs.db
+
+# Segredo JWT gerado localmente pelo servidor (nunca versionar)
+backend/.jwt_secret
+.jwt_secret
