@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Detalhes · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
   
@@ -11,7 +11,7 @@
 
 <div class="phone">
   <!-- Hero image -->
-  <div style="position:relative;height:360px;flex-shrink:0;">
+  <div style="position:relative;height:clamp(220px,42vh,360px);flex-shrink:0;">
     <img id="petHeroImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%23F0F2F5' width='100' height='100'/%3E%3Ctext y='55%25' x='50%25' text-anchor='middle' dy='.1em' font-size='40'%3E🐾%3C/text%3E%3C/svg%3E" style="width:100%;height:100%;object-fit:cover;">
     <div style="position:absolute;inset:0;background:linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, transparent 40%);">
       <div class="statusbar" style="color:white;">
@@ -24,6 +24,7 @@
     <a href="javascript:history.back()" style="position:absolute;top:52px;left:16px;width:40px;height:40px;background:rgba(0,0,0,0.35);backdrop-filter:blur(10px);border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
     </a>
+    <button type="button" id="btnFavorito" onclick="alternarFavorito()" aria-label="Favoritar" aria-pressed="false" style="position:absolute;top:52px;right:16px;width:40px;height:40px;background:rgba(0,0,0,0.35);backdrop-filter:blur(10px);border-radius:12px;border:none;display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;">🤍</button>
   </div>
 
   <!-- Info -->
@@ -99,7 +100,42 @@
       </div>
     </div>
 
-    <button id="btnQueroAdotar" onclick="queroAdotar()" class="btn btn-primary" style="width:100%;">❤️ Quero Adotar!</button>
+    <div id="avisoStatusPedido" style="display:none;padding:12px 14px;border-radius:var(--radius-sm);font-size:13px;line-height:1.5;margin-bottom:12px;"></div>
+    <button id="btnQueroAdotar" onclick="abrirQuestionario()" class="btn btn-primary" style="width:100%;">❤️ Quero Adotar!</button>
+  </div>
+
+  <!-- Questionário do pedido de adoção -->
+  <div id="questionarioOverlay" class="sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="questionarioTitulo" hidden>
+    <form id="questionarioForm" class="sheet" onsubmit="enviarPedido(event)">
+      <div class="sheet-handle"></div>
+      <h2 id="questionarioTitulo" style="font-size:19px;font-weight:800;margin:0 0 4px;">Pedido de adoção</h2>
+      <p id="questionarioSub" style="font-size:13px;color:var(--text-2);margin:0 0 16px;line-height:1.5;">Conte um pouco sobre você. A ONG usa essas respostas para avaliar o pedido.</p>
+
+      <label class="sheet-label" for="qMoradia">Onde você mora?</label>
+      <select id="qMoradia" class="input" required>
+        <option value="">Selecione...</option>
+        <option value="casa">Casa</option>
+        <option value="casa_com_quintal">Casa com quintal</option>
+        <option value="apartamento">Apartamento</option>
+        <option value="outro">Outro</option>
+      </select>
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:12px 0;cursor:pointer;">
+        <input type="checkbox" id="qTelas"> As janelas e varandas têm telas de proteção
+      </label>
+
+      <label class="sheet-label" for="qOutros">Tem outros animais? Quais?</label>
+      <input id="qOutros" class="input" maxlength="300" placeholder="Ex.: uma gata castrada de 3 anos">
+
+      <label class="sheet-label" for="qRotina">Como é a sua rotina? *</label>
+      <textarea id="qRotina" class="input" required minlength="10" maxlength="500" rows="3" placeholder="Quanto tempo o pet ficaria sozinho, quem cuida nas viagens..."></textarea>
+
+      <label class="sheet-label" for="qExperiencia">Já teve pets antes?</label>
+      <textarea id="qExperiencia" class="input" maxlength="500" rows="2" placeholder="Opcional"></textarea>
+
+      <button type="submit" id="btnEnviarPedido" class="btn btn-primary" style="width:100%;margin-top:16px;">Enviar pedido à ONG</button>
+      <button type="button" class="btn" onclick="fecharQuestionario()" style="width:100%;margin-top:8px;background:transparent;color:var(--text-2);">Cancelar</button>
+    </form>
   </div>
 </div>
 
@@ -123,17 +159,8 @@ async function initPet() {
   document.getElementById('petAboutText').innerText = currentPet.about || `${currentPet.name} é um animal dócil, carinhoso e está pronto para encontrar um lar amoroso!`;
   document.getElementById('petOngBoxName').innerText = currentPet.ong || 'ONG Patinhas';
 
-  const existingMatch = (db.matches || []).find(m => String(m.petId) === String(currentPet.id));
-  const btnAdotar = document.getElementById('btnQueroAdotar');
-  if (existingMatch) {
-    btnAdotar.innerText = `💬 Conversar no Chat sobre ${currentPet.name}`;
-    btnAdotar.style.background = 'linear-gradient(135deg,#059669,#047857)';
-    btnAdotar.onclick = () => {
-      window.location.href = `10-chat-mensagem.html?matchId=${existingMatch.id}&petId=${currentPet.id}`;
-    };
-  } else {
-    btnAdotar.innerText = `❤️ Quero Adotar o(a) ${currentPet.name}!`;
-  }
+  configurarAcaoPrincipal(db);
+  atualizarBotaoFavorito();
   if(currentPet.size) {
     document.getElementById('petSizeChip').innerText = currentPet.size;
     document.getElementById('petWeightStat').innerText = currentPet.size;
@@ -159,7 +186,7 @@ async function initPet() {
     if (chipC) { chipC.innerText = '🩺 Castração programada'; chipC.className = 'chip chip-accent'; }
   }
 
-  document.getElementById('lnkVerProntuarioCompleto').href = `12-acompanhamento.html?petId=${currentPet.id}`;
+  document.getElementById('lnkVerProntuarioCompleto').href = `12-acompanhamento.html?petId=${encodeURIComponent(currentPet.id)}`;
 
   // Busca prontuário ao vivo na API + Validação Criptográfica SHA-256
   try {
@@ -193,49 +220,157 @@ async function initPet() {
   }
 }
 
-async function queroAdotar() {
-  if(!currentPet) return;
-  const btn = document.getElementById('btnQueroAdotar');
-  if(btn) { btn.innerText = 'Conectando com a ONG...'; btn.disabled = true; }
+// ---------------------------------------------------------------------------
+// Ação principal: depende do perfil, do status do pet e do pedido do usuário
+// ---------------------------------------------------------------------------
+let meuPedido = null;
 
-  const SAFE_FALLBACKS = {
-    "4": "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=800&q=80",
-    "5": "https://images.unsplash.com/photo-1516371535707-512a1e83bb9a?w=800&q=80",
-    "8": "https://images.unsplash.com/photo-1505628346881-b72b27e84530?w=800&q=80"
-  };
-  let petImg = currentPet.img || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80';
-  if(petImg.includes('1589966847426') || petImg.includes('1590634331661') || petImg.includes('1537151608804')) {
-    petImg = SAFE_FALLBACKS[String(currentPet.id)] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80';
+function mostrarAviso(texto, fundo, cor) {
+  const el = document.getElementById('avisoStatusPedido');
+  el.textContent = texto;
+  el.style.background = fundo;
+  el.style.color = cor;
+  el.style.display = 'block';
+}
+
+function configurarAcaoPrincipal(db) {
+  const btn = document.getElementById('btnQueroAdotar');
+  const user = getAuthUser();
+  const uid = user ? String(user.id) : '';
+  const nome = currentPet.name;
+
+  // M7: ONG/admin não adotam pelo app. O dono do pet gerencia pelo painel.
+  if (user && (user.perfil === 'ong' || user.perfil === 'admin' || String(currentPet.ong_id) === uid)) {
+    const dono = String(currentPet.ong_id) === uid || user.perfil === 'admin';
+    if (dono) {
+      btn.textContent = '🛠️ Gerenciar no painel';
+      btn.onclick = () => { window.location.href = '15-painel-ong.html'; };
+    } else {
+      btn.style.display = 'none';
+    }
+    return;
   }
 
-  let matchId = null;
-  try {
-    const res = await PatinhasAPI.createMatch(currentPet.id);
-    matchId = res && (res.id || (res.match && res.match.id));
-  } catch (err) {
-    if (err && err.status === 409 && err.data && err.data.match) {
-      matchId = err.data.match.id;
+  meuPedido = (db.matches || []).find(m =>
+    String(m.petId) === String(currentPet.id) && String(m.adotante_id || m.userId || '') === uid) || null;
+
+  // M2: pet já adotado
+  if (currentPet.status === 'adotado') {
+    if (meuPedido && meuPedido.status === 'aprovado') {
+      btn.textContent = `🪪 Ver RG Pet do(a) ${nome}`;
+      btn.onclick = () => { window.location.href = `12-acompanhamento.html?petId=${encodeURIComponent(currentPet.id)}&matchId=${encodeURIComponent(meuPedido.id)}`; };
     } else {
-      console.error('Erro ao criar match via API:', err);
+      btn.textContent = `🏠 ${nome} já foi adotado(a)`;
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+      mostrarAviso('Este pet já encontrou uma família. Que tal conhecer outros amigos no Descobrir?', 'var(--surface-2)', 'var(--text-2)');
+    }
+    return;
+  }
+
+  if (meuPedido) {
+    // M3: pedido rejeitado não vira "Conversar no Chat"
+    if (meuPedido.status === 'rejeitado') {
+      btn.textContent = 'Pedido não aprovado';
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+      mostrarAviso('A ONG não aprovou o seu pedido para este pet. Você ainda pode conhecer outros animais disponíveis.', '#FEF2F2', '#991B1B');
+      return;
+    }
+    const rotulos = { pendente: 'em análise', termo_enviado: 'termo enviado para assinatura', termo_assinado: 'termo assinado, aguardando a ONG', aprovado: 'aprovado' };
+    mostrarAviso(`Seu pedido está ${rotulos[meuPedido.status] || 'em andamento'}.`, '#ECFDF5', '#047857');
+    btn.textContent = '💬 Falar com a ONG';
+    btn.style.background = 'linear-gradient(135deg,#059669,#047857)';
+    btn.onclick = () => {
+      window.location.href = `10-chat-mensagem.html?matchId=${encodeURIComponent(meuPedido.id)}&petId=${encodeURIComponent(currentPet.id)}`;
+    };
+    return;
+  }
+
+  if (currentPet.status && currentPet.status !== 'disponivel') {
+    btn.textContent = currentPet.status === 'em_processo' ? 'Adoção em andamento com outra família' : 'Ainda não disponível para adoção';
+    btn.disabled = true;
+    btn.style.opacity = '0.6';
+    return;
+  }
+
+  btn.textContent = `❤️ Quero adotar o(a) ${nome}`;
+  btn.onclick = abrirQuestionario;
+  if (urlParams.get('pedir') === '1') abrirQuestionario();
+}
+
+function atualizarBotaoFavorito() {
+  const b = document.getElementById('btnFavorito');
+  const fav = currentPet && isFavorito(currentPet.id);
+  b.textContent = fav ? '❤️' : '🤍';
+  b.setAttribute('aria-pressed', fav ? 'true' : 'false');
+  b.setAttribute('aria-label', fav ? 'Remover dos favoritos' : 'Favoritar');
+}
+
+function alternarFavorito() {
+  if (!currentPet) return;
+  const agora = toggleFavorito(currentPet.id);
+  atualizarBotaoFavorito();
+  showApiToast('success', agora ? `${currentPet.name} está nos seus favoritos.` : 'Removido dos favoritos.');
+}
+
+function abrirQuestionario() {
+  if (!currentPet) return;
+  if (!getAuthToken()) {
+    showApiToast('info', 'Entre na sua conta para pedir a adoção.');
+    setTimeout(() => { window.location.href = '01-login.html'; }, 900);
+    return;
+  }
+  document.getElementById('questionarioSub').textContent =
+    `Conte um pouco sobre você e onde ${currentPet.name} vai morar. A ONG usa essas respostas para avaliar o pedido.`;
+  document.getElementById('questionarioOverlay').hidden = false;
+  setTimeout(() => document.getElementById('qMoradia').focus(), 50);
+}
+
+function fecharQuestionario() {
+  document.getElementById('questionarioOverlay').hidden = true;
+}
+
+async function enviarPedido(ev) {
+  ev.preventDefault();
+  if (!currentPet) return;
+  const btn = document.getElementById('btnEnviarPedido');
+  const questionario = {
+    moradia: document.getElementById('qMoradia').value,
+    telas_protecao: document.getElementById('qTelas').checked,
+    outros_animais: document.getElementById('qOutros').value.trim(),
+    rotina: document.getElementById('qRotina').value.trim(),
+    experiencia: document.getElementById('qExperiencia').value.trim()
+  };
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+  try {
+    const res = await PatinhasAPI.createMatch(currentPet.id, questionario);
+    const matchId = res && (res.id || (res.match && res.match.id));
+    if (!matchId) throw new Error('Resposta inesperada do servidor.');
+    addSwipedPetId(currentPet.id);
+    localStorage.setItem('lastMatchId', String(matchId));
+    localStorage.setItem('lastPetId', String(currentPet.id));
+    localStorage.setItem('lastPetImg', currentPet.img || '');
+    localStorage.setItem('lastPetName', currentPet.name);
+    window.location.href = `08-match.html?matchId=${encodeURIComponent(matchId)}&petId=${encodeURIComponent(currentPet.id)}`;
+  } catch (err) {
+    // M1: nunca inventar um matchId. Mostra o motivo real e mantém o usuário aqui.
+    const msg = (err && err.data && err.data.erro) || (err && err.message) || 'Não foi possível enviar o pedido.';
+    showApiToast('error', msg, 4500);
+    btn.disabled = false;
+    btn.textContent = 'Enviar pedido à ONG';
+    if (err && err.status === 409) {
+      fecharQuestionario();
+      const db = await loadDb(true);
+      configurarAcaoPrincipal(db);
     }
   }
-
-  if (!matchId) {
-    const db = await loadDb();
-    const existingMatch = (db.matches || []).find(m => String(m.petId) === String(currentPet.id));
-    matchId = existingMatch ? existingMatch.id : Date.now().toString();
-  }
-  
-  const userSwiped = JSON.parse(localStorage.getItem('swipedPetIds') || '[]');
-  if(!userSwiped.includes(String(currentPet.id))) userSwiped.push(String(currentPet.id));
-  localStorage.setItem('swipedPetIds', JSON.stringify(userSwiped));
-
-  localStorage.setItem('lastMatchId', String(matchId));
-  localStorage.setItem('lastPetId', String(currentPet.id));
-  localStorage.setItem('lastPetImg', petImg);
-  localStorage.setItem('lastPetName', currentPet.name);
-  window.location.href = `08-match.html?matchId=${matchId}&petId=${currentPet.id}`;
 }
+
+document.getElementById('questionarioOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'questionarioOverlay') fecharQuestionario();
+});
 
 initPet();
 </script>

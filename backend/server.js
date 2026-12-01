@@ -217,6 +217,33 @@ function gerarCodigoIndicacao(tutorId) {
   return `PATINHAS-${tutorId}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
+// Questionário de pré-adoção: respostas curtas que ajudam a ONG a avaliar o candidato
+const MORADIAS_VALIDAS = ['casa', 'casa_com_quintal', 'apartamento', 'outro'];
+function validarQuestionario(q) {
+  if (q === undefined || q === null) return { ok: true, valor: null };
+  if (typeof q !== 'object' || Array.isArray(q)) return { ok: false, erro: 'O campo "questionario" deve ser um objeto.' };
+  const texto = (v, max) => (v === undefined || v === null) ? null : String(v).trim().slice(0, max);
+  const valor = {
+    moradia: q.moradia ? String(q.moradia) : null,
+    telas_protecao: q.telas_protecao === undefined ? null : Boolean(q.telas_protecao),
+    outros_animais: texto(q.outros_animais, 300),
+    rotina: texto(q.rotina, 500),
+    experiencia: texto(q.experiencia, 500)
+  };
+  if (!valor.moradia || !MORADIAS_VALIDAS.includes(valor.moradia)) {
+    return { ok: false, erro: `Informe "questionario.moradia": ${MORADIAS_VALIDAS.join(', ')}.` };
+  }
+  if (!valor.rotina || valor.rotina.length < 10) {
+    return { ok: false, erro: 'Conte um pouco da sua rotina em "questionario.rotina" (mínimo 10 caracteres).' };
+  }
+  return { ok: true, valor };
+}
+
+function parseQuestionario(raw) {
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (_) { return null; }
+}
+
 function getPetOfMatch(match) {
   return match ? db.prepare('SELECT * FROM animais WHERE id = ?').get(match.animal_id) : null;
 }
@@ -477,6 +504,7 @@ function formatMatchRow(row) {
     assinatura_digital: row.assinatura_digital,
     termo_assinado_em: row.termo_assinado_em,
     hash_integridade_sha256: row.hash_integridade_sha256 || null,
+    questionario: parseQuestionario(row.questionario_json),
     data_match: row.data_match,
     criado_em: row.criado_em,
     animal: formatPetRow(petRow),
@@ -955,20 +983,28 @@ app.post('/api/matches', authenticateToken, (req, res) => {
 
     const existingMatch = db.prepare('SELECT * FROM adocoes_matches WHERE animal_id = ? AND adotante_id = ?').get(animalId, req.user.id);
     if (existingMatch) {
-      db.prepare('UPDATE adocoes_matches SET criado_em = CURRENT_TIMESTAMP WHERE id = ?').run(existingMatch.id);
-      const updated = db.prepare('SELECT * FROM adocoes_matches WHERE id = ?').get(existingMatch.id);
+      const erro = existingMatch.status === 'rejeitado'
+        ? 'Seu pedido de adoção para este animal não foi aprovado pela ONG.'
+        : existingMatch.status === 'aprovado'
+          ? 'Você já adotou este animal.'
+          : 'Você já possui um pedido de adoção em andamento para este animal.';
       return res.status(409).json({
-        erro: 'Você já possui um match ativo para este animal.',
+        erro,
         codigo: 409,
-        match: formatMatchRow(updated)
+        match: formatMatchRow(existingMatch)
       });
+    }
+
+    const questionario = validarQuestionario(req.body.questionario);
+    if (!questionario.ok) {
+      return res.status(400).json({ erro: questionario.erro, codigo: 400 });
     }
 
     const dataMatch = new Date().toLocaleDateString('pt-BR');
     const result = db.prepare(`
-      INSERT INTO adocoes_matches (animal_id, adotante_id, status, termo_enviado, termo_assinado, data_match)
-      VALUES (?, ?, 'pendente', 0, 0, ?)
-    `).run(animalId, req.user.id, dataMatch);
+      INSERT INTO adocoes_matches (animal_id, adotante_id, status, termo_enviado, termo_assinado, data_match, questionario_json)
+      VALUES (?, ?, 'pendente', 0, 0, ?, ?)
+    `).run(animalId, req.user.id, dataMatch, questionario.valor ? JSON.stringify(questionario.valor) : null);
 
     const matchId = Number(result.lastInsertRowid);
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1946,6 +1982,21 @@ app.get('/api/meus-pets', authenticateToken, (req, res) => {
 
       const indicacao = db.prepare('SELECT codigo FROM indicacoes_adocao WHERE tutor_id = ? LIMIT 1').get(req.user.id);
 
+      // Próximos cuidados (vacinas, retornos) para a tela inicial do tutor
+      const agenda = db.prepare(`
+        SELECT id, tipo, titulo, proxima_data
+        FROM prontuario_eventos
+        WHERE animal_id = ? AND proxima_data IS NOT NULL AND proxima_data >= ?
+        ORDER BY proxima_data ASC
+        LIMIT 5
+      `).all(p.animal_id, hoje).map(a => ({
+        id: a.id,
+        tipo: a.tipo,
+        titulo: a.titulo,
+        data_prevista: a.proxima_data,
+        dias_restantes: Math.round((new Date(`${a.proxima_data}T00:00:00Z`) - new Date(`${hoje}T00:00:00Z`)) / 86400000)
+      }));
+
       const dataInicio = p.termo_assinado_em ? new Date(p.termo_assinado_em) : new Date(p.criado_em);
       const diasJuntos = Math.max(1, Math.floor((Date.now() - dataInicio.getTime()) / (1000 * 60 * 60 * 24)));
 
@@ -1964,6 +2015,9 @@ app.get('/api/meus-pets', authenticateToken, (req, res) => {
         vacinado: Boolean(p.vacinado),
         microchip: p.microchip,
         dias_juntos: diasJuntos,
+        match_id: p.match_id,
+        ong_nome: p.ong_nome,
+        agenda,
         rg_pet: {
           numero_registro: `RN-${String(p.animal_id).padStart(5, '0')}-${new Date().getFullYear()}`,
           microchip: p.microchip || 'Não microchipado',

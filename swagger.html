@@ -29,7 +29,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API REST Patinhas - Plataforma de Adoção Responsável",
-    "version": "3.2.0",
+    "version": "3.3.0",
     "description": "Documentação oficial OpenAPI 3.0 da Arquitetura Distribuída do **Projeto Integrador Patinhas (IFRN Campus Natal Zona Leste)**.\n\n### Arquitetura e Segurança (Etapa 4)\n- **Persistência**: Banco de dados relacional **SQLite** com integridade referencial (`PRAGMA foreign_keys = ON`) e transações ACID.\n- **Autenticação & Senhas**: Baseada em **Token JWT (Bearer Token)** assinado via HMAC-SHA256 e hashing de senhas com Scrypt + Salt aleatório individual.\n- **Integridade Criptográfica SHA-256**: Termos de Adoção assinados digitalmente e eventos do Prontuário Veterinário são selados em cadeia SHA-256 (`hash_anterior` -> `hash_sha256`), auditáveis em tempo real.\n- **Proteção LGPD**: Mascaramento automático de CPF (`***.XXX.XXX-**`) em listagens e isolamento estrito de dados (BOLA/IDOR).\n- **Controle de Acesso Baseado em Papel (RBAC)**: Perfis `adotante`, `protetor`, `ong` e `admin`.\n\n### Máquina de Estados do Fluxo de Adoção\n`pendente` ➔ `termo_enviado` (Ação exclusiva da ONG) ➔ `termo_assinado` (Ação exclusiva do Adotante titular + SHA-256) ➔ `aprovado` ou `rejeitado` (Ação exclusiva da ONG).",
     "contact": {
       "name": "Lucas Aprígio da Silva - IFRN Natal Zona Leste",
@@ -342,13 +342,21 @@
       "MatchCreateRequest": {
         "type": "object",
         "required": [
-          "petId"
+          "animal_id"
         ],
         "properties": {
+          "animal_id": {
+            "type": "integer",
+            "description": "ID do animal que o adotante quer adotar. `petId` é aceito como alias legado.",
+            "example": 2
+          },
           "petId": {
             "type": "integer",
-            "description": "ID do animal no qual o adotante deu Match.",
-            "example": 2
+            "description": "Alias legado de `animal_id`.",
+            "deprecated": true
+          },
+          "questionario": {
+            "$ref": "#/components/schemas/QuestionarioAdocao"
           }
         }
       },
@@ -411,6 +419,15 @@
           "date": {
             "type": "string",
             "example": "02/11/2026"
+          },
+          "questionario": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuestionarioAdocao"
+              }
+            ],
+            "nullable": true,
+            "description": "Respostas do adotante (null em pedidos antigos)."
           }
         }
       },
@@ -479,6 +496,46 @@
           "codigo": {
             "type": "integer",
             "example": 403
+          }
+        }
+      },
+      "QuestionarioAdocao": {
+        "type": "object",
+        "description": "Questionário opcional enviado pelo adotante junto com o pedido de adoção. Se enviado, `moradia` e `rotina` são obrigatórios.",
+        "required": [
+          "moradia",
+          "rotina"
+        ],
+        "properties": {
+          "moradia": {
+            "type": "string",
+            "enum": [
+              "casa",
+              "casa_com_quintal",
+              "apartamento",
+              "outro"
+            ],
+            "example": "apartamento"
+          },
+          "telas_protecao": {
+            "type": "boolean",
+            "example": true
+          },
+          "outros_animais": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "Uma gata castrada de 3 anos"
+          },
+          "rotina": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500,
+            "example": "Trabalho em casa; o pet ficaria sozinho no máximo 4 horas."
+          },
+          "experiencia": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Já tive dois cachorros."
           }
         }
       }
@@ -963,8 +1020,8 @@
         "tags": [
           "3. Adoções e Matches (Fluxo de Estados)"
         ],
-        "summary": "Criar um novo Match / Interesse de Adoção",
-        "description": "Associa o `adotante_id` autenticado ao `animal_id` desejado com estado inicial `pendente` e cria a mensagem de boas-vindas da ONG.",
+        "summary": "Criar um pedido de adoção (com questionário)",
+        "description": "Cria o pedido de adoção do adotante autenticado para o `animal_id`, com estado inicial `pendente`, salvando o questionário opcional. Curtir um pet no app (swipe) é só um favorito local e não chama esta rota.",
         "security": [
           {
             "BearerAuth": []
@@ -1009,16 +1066,76 @@
             "description": "Animal informado não existe."
           },
           "409": {
-            "description": "Match já existente para este animal e adotante.",
+            "description": "Já existe um pedido deste adotante para o animal. A mensagem depende do status do pedido existente e o pedido vem no campo `match`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "codigo": {
+                      "type": "integer"
+                    },
+                    "match": {
+                      "$ref": "#/components/schemas/MatchResponse"
+                    }
+                  }
+                },
+                "examples": {
+                  "andamento": {
+                    "value": {
+                      "erro": "Você já possui um pedido de adoção em andamento para este animal.",
+                      "codigo": 409
+                    }
+                  },
+                  "aprovado": {
+                    "value": {
+                      "erro": "Você já adotou este animal.",
+                      "codigo": 409
+                    }
+                  },
+                  "rejeitado": {
+                    "value": {
+                      "erro": "Seu pedido de adoção para este animal não foi aprovado pela ONG.",
+                      "codigo": 409
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`animal_id` ausente ou questionário inválido.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "example": {
-                  "erro": "Match duplicado",
-                  "detalhes": "Você já possui um processo de adoção ativo para este animal.",
-                  "codigo": 409
+                  "erro": "Descreva sua rotina com pelo menos 10 caracteres.",
+                  "codigo": 400
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Contas de ONG/Admin não podem pedir adoção.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Animal já adotado ou pertence ao próprio usuário.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1926,12 +2043,105 @@
         ],
         "responses": {
           "200": {
-            "description": "Lista de pets do tutor com RG Pet e acompanhamento."
+            "description": "Lista de pets do tutor com RG Pet, agenda de cuidados e acompanhamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "nome": {
+                        "type": "string"
+                      },
+                      "especie": {
+                        "type": "string"
+                      },
+                      "raca": {
+                        "type": "string"
+                      },
+                      "foto_url": {
+                        "type": "string"
+                      },
+                      "peso_atual_kg": {
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "castrado": {
+                        "type": "boolean"
+                      },
+                      "vacinado": {
+                        "type": "boolean"
+                      },
+                      "dias_juntos": {
+                        "type": "integer"
+                      },
+                      "match_id": {
+                        "type": "integer",
+                        "description": "Pedido de adoção aprovado (usado para o chat e o RG Pet)."
+                      },
+                      "ong_nome": {
+                        "type": "string",
+                        "description": "ONG ou protetor responsável."
+                      },
+                      "agenda": {
+                        "type": "array",
+                        "description": "Até 5 próximos cuidados (vacinas, retornos) a partir de hoje.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "tipo": {
+                              "type": "string",
+                              "example": "vacina"
+                            },
+                            "titulo": {
+                              "type": "string"
+                            },
+                            "data_prevista": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "dias_restantes": {
+                              "type": "integer",
+                              "example": 12
+                            }
+                          }
+                        }
+                      },
+                      "rg_pet": {
+                        "type": "object"
+                      },
+                      "proxima_vacina": {
+                        "type": "object",
+                        "nullable": true
+                      },
+                      "marcos": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      },
+                      "codigo_indicacao": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Não autorizado."
           }
-        }
+        },
+        "description": "Lista os pets com adoção aprovada do tutor autenticado. O app usa esta rota para abrir na tela \"Meus Pets\" depois da adoção."
       }
     },
     "/api/meus-pets/{id}/acompanhamento": {

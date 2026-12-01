@@ -648,6 +648,51 @@ describe('Atividade 4 – Segurança da Informação (SHA-256, LGPD, BOLA, TLS &
   });
 });
 
+describe('App – pedido de adoção com questionário e modo tutor', () => {
+  const novo = async (prefixo) => (await call('POST', '/api/auth/register', { body: { nome: `App ${prefixo}`, email: `${prefixo}${Date.now()}@t.com`, senha: 'abcd1234' } })).data.token;
+
+  test('APP-01 pedido de adoção guarda o questionário e o devolve no match', async () => {
+    const tk = await novo('q1');
+    const r = await call('POST', '/api/matches', { token: tk, body: { animal_id: 14, questionario: { moradia: 'apartamento', telas_protecao: true, outros_animais: 'Um gato castrado', rotina: 'Trabalho em home office e passeio duas vezes ao dia.' } } });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.questionario.moradia, 'apartamento');
+    assert.equal(r.data.questionario.telas_protecao, true);
+    const visaoOng = (await call('GET', '/api/matches', { token: ong })).data.find(m => m.id === r.data.id);
+    assert.equal(visaoOng.questionario.rotina, 'Trabalho em home office e passeio duas vezes ao dia.');
+  });
+
+  test('APP-02 questionário inválido → 400 e nada é criado', async () => {
+    const tk = await novo('q2');
+    assert.equal((await call('POST', '/api/matches', { token: tk, body: { animal_id: 14, questionario: { moradia: 'castelo', rotina: 'Rotina tranquila em casa.' } } })).status, 400);
+    assert.equal((await call('POST', '/api/matches', { token: tk, body: { animal_id: 14, questionario: { moradia: 'casa', rotina: 'curta' } } })).status, 400);
+    assert.equal((await call('GET', '/api/matches', { token: tk })).data.length, 0);
+  });
+
+  test('APP-03 pedido repetido explica o motivo (rejeitado / em andamento) sem alterar o processo', async () => {
+    const tk = await novo('q3');
+    const q = { moradia: 'casa', rotina: 'Casa com quintal e família presente.' };
+    const m = (await call('POST', '/api/matches', { token: tk, body: { animal_id: 14, questionario: q } })).data;
+    const emAndamento = await call('POST', '/api/matches', { token: tk, body: { animal_id: 14, questionario: q } });
+    assert.equal(emAndamento.status, 409);
+    assert.match(emAndamento.data.erro, /em andamento/);
+    await call('PATCH', `/api/matches/${m.id}/status`, { token: ong, body: { status: 'rejeitado' } });
+    const rejeitado = await call('POST', '/api/matches', { token: tk, body: { animal_id: 14, questionario: q } });
+    assert.equal(rejeitado.status, 409);
+    assert.match(rejeitado.data.erro, /não foi aprovado/);
+    assert.equal(rejeitado.data.match.status, 'rejeitado');
+  });
+
+  test('APP-04 /api/meus-pets traz agenda, match e ONG para a tela inicial do tutor', async () => {
+    const r = await call('GET', '/api/meus-pets', { token: lucas });
+    assert.equal(r.status, 200);
+    const mia = r.data.find(p => p.id === 10);
+    assert.ok(mia, 'Mia deveria aparecer para o tutor');
+    assert.ok(Array.isArray(mia.agenda));
+    assert.ok(mia.match_id);
+    assert.ok(mia.ong_nome);
+  });
+});
+
 // ============================================================================
 // Revisão técnica (dez/2026): regressões dos problemas encontrados na revisão do projeto
 // ============================================================================

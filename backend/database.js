@@ -143,6 +143,10 @@ function ensureSecurityColumns() {
   if (!matchCols.includes('hash_integridade_sha256')) {
     db.exec('ALTER TABLE adocoes_matches ADD COLUMN hash_integridade_sha256 TEXT;');
   }
+  // Questionário de pré-adoção respondido pelo candidato ao solicitar a adoção
+  if (!matchCols.includes('questionario_json')) {
+    db.exec('ALTER TABLE adocoes_matches ADD COLUMN questionario_json TEXT;');
+  }
   const prontCols = db.prepare('PRAGMA table_info(prontuario_eventos)').all().map(c => c.name);
   if (!prontCols.includes('hash_anterior')) {
     db.exec('ALTER TABLE prontuario_eventos ADD COLUMN hash_anterior TEXT;');

@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Painel ONG · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -77,6 +77,24 @@
 
 <script src="db.js"></script>
 <script>
+// Resumo do questionário enviado pelo adotante no pedido de adoção (sempre escapado)
+const ROTULO_MORADIA = { casa: 'Casa', casa_com_quintal: 'Casa com quintal', apartamento: 'Apartamento', outro: 'Outro' };
+function resumoQuestionario(q) {
+  if (!q) return '<div style="font-size:11.5px;color:var(--text-3);margin-bottom:10px;">Pedido feito sem questionário (versão antiga do app).</div>';
+  const linhas = [
+    ['🏠 Moradia', (ROTULO_MORADIA[q.moradia] || q.moradia || '—') + (q.telas_protecao ? ' • com telas' : ' • sem telas')],
+    ['🐾 Outros animais', q.outros_animais || 'Nenhum informado'],
+    ['🕒 Rotina', q.rotina || '—'],
+    ['📚 Experiência', q.experiencia || 'Não informada']
+  ];
+  return `<details style="background:var(--surface-2);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;">
+    <summary style="cursor:pointer;font-weight:700;color:var(--text-1);">Questionário do adotante</summary>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+      ${linhas.map(([k, v]) => `<div><span style="color:var(--text-3);font-weight:700;">${k}:</span> <span style="color:var(--text-2);">${escapeHtml(v)}</span></div>`).join('')}
+    </div>
+  </details>`;
+}
+
 let appDb = null;
 
 // Route Guard RBAC: ONG, Protetor (para os animais que resgatou) e Admin têm acesso ao painel
@@ -162,6 +180,7 @@ async function loadDashboard() {
               ${badge}
             </div>
             ${statusHint}
+            ${resumoQuestionario(m.questionario)}
             <div style="display:flex;gap:6px;">
               <button class="btn btn-outline" onclick="enviarTermo('${m.id}')" ${m.status !== 'pendente' ? 'disabled' : ''} title="${m.status !== 'pendente' ? 'O termo já foi enviado' : 'Enviar o termo para o adotante'}" style="padding:9px 8px;font-size:11.5px;flex:1.15;background:#FAF5FF;border-color:#D8B4FE;color:#6B21A8;font-weight:700;${m.status !== 'pendente' ? 'opacity:0.5;cursor:not-allowed;' : ''}">
                 ${isSent || isSigned ? '📋 Termo Enviado' : '📋 Enviar Termo'}
