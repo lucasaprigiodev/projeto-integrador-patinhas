@@ -471,6 +471,104 @@ function formatPetRow(row) {
   };
 }
 
+// ============================================================================
+// RESUMO DE SAÚDE (peso, vacinas, vermífugos, consultas e cuidados pendentes)
+// Calculado a partir dos eventos do prontuário que o usuário pode ver.
+// ============================================================================
+function parseDadosEvento(e) {
+  const raw = e.dados !== undefined ? e.dados : e.dados_json;
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw) || {}; } catch (_) { return {}; }
+}
+
+function nomeItemSaude(e, dados) {
+  if (e.tipo === 'vacina') return dados.vacina || String(e.titulo || '').replace(/^vacina:\s*/i, '') || 'Vacina';
+  if (e.tipo === 'vermifugo') return dados.vermifugo || dados.medicamento || String(e.titulo || '').replace(/^verm[ií]fugo:\s*/i, '') || 'Vermífugo';
+  if (e.tipo === 'consulta') return 'Consulta de retorno';
+  return e.titulo || e.tipo;
+}
+
+// "V10 Vanguard (1ª Dose)" e "V10 Vanguard" contam como a mesma vacina
+function chaveSerieSaude(e, nome) {
+  if (e.tipo === 'consulta') return 'consulta';
+  const base = String(nome).toLowerCase().replace(/\(.*?\)/g, '').replace(/\b(\d+[ªa]?\s*dose|refor[çc]o( anual)?)\b/g, '').replace(/\s+/g, ' ').trim();
+  return `${e.tipo}:${base}`;
+}
+
+function diasEntre(isoA, isoB) {
+  return Math.round((new Date(`${isoB}T00:00:00Z`) - new Date(`${isoA}T00:00:00Z`)) / 86400000);
+}
+
+function calcularResumoSaude(eventos, hoje = new Date().toISOString().slice(0, 10)) {
+  const ordenados = eventos.slice().sort((a, b) =>
+    String(a.ocorrido_em).localeCompare(String(b.ocorrido_em)) || (a.id || 0) - (b.id || 0));
+
+  const pesos = [];
+  const series = new Map();
+  let vacinasAplicadas = 0;
+  let ultimoVermifugo = null;
+  let ultimaConsulta = null;
+
+  for (const e of ordenados) {
+    const dados = parseDadosEvento(e);
+    const peso = Number(dados.peso_kg);
+    if ((e.tipo === 'peso' || e.tipo === 'triagem' || e.tipo === 'consulta') && Number.isFinite(peso) && peso > 0) {
+      pesos.push({ data: e.ocorrido_em, kg: peso });
+    }
+    if (e.tipo === 'vacina') vacinasAplicadas++;
+    if (e.tipo === 'vermifugo') ultimoVermifugo = e;
+    if (e.tipo === 'consulta') ultimaConsulta = e;
+    if (['vacina', 'vermifugo', 'consulta'].includes(e.tipo)) {
+      const nome = nomeItemSaude(e, dados);
+      // O registro mais recente de cada série define a próxima data (ou encerra a série)
+      series.set(chaveSerieSaude(e, nome), { e, nome });
+    }
+  }
+
+  const cuidados = [];
+  for (const { e, nome } of series.values()) {
+    if (!e.proxima_data) continue;
+    const dias = diasEntre(hoje, e.proxima_data);
+    cuidados.push({
+      tipo: e.tipo,
+      nome,
+      data_prevista: e.proxima_data,
+      dias_restantes: dias,
+      ultimo_em: e.ocorrido_em,
+      situacao: dias < 0 ? 'atrasado' : dias <= 14 ? 'proximo' : 'agendado',
+      evento_id: e.id
+    });
+  }
+  cuidados.sort((a, b) => a.dias_restantes - b.dias_restantes);
+
+  const atual = pesos.length ? pesos[pesos.length - 1] : null;
+  const anterior = pesos.length > 1 ? pesos[pesos.length - 2] : null;
+  return {
+    peso: {
+      atual_kg: atual ? atual.kg : null,
+      medido_em: atual ? atual.data : null,
+      anterior_kg: anterior ? anterior.kg : null,
+      variacao_kg: atual && anterior ? Math.round((atual.kg - anterior.kg) * 100) / 100 : null,
+      serie: pesos
+    },
+    vacinas: {
+      aplicadas: vacinasAplicadas,
+      atrasadas: cuidados.filter(c => c.tipo === 'vacina' && c.situacao === 'atrasado').length
+    },
+    vermifugo: {
+      ultimo_em: ultimoVermifugo ? ultimoVermifugo.ocorrido_em : null,
+      proxima_data: ultimoVermifugo ? ultimoVermifugo.proxima_data || null : null
+    },
+    consulta: {
+      ultima_em: ultimaConsulta ? ultimaConsulta.ocorrido_em : null,
+      retorno: ultimaConsulta ? ultimaConsulta.proxima_data || null : null
+    },
+    cuidados,
+    atrasados: cuidados.filter(c => c.situacao === 'atrasado').length
+  };
+}
+
 function formatMatchRow(row) {
   if (!row) return null;
   const petRow = db.prepare('SELECT * FROM animais WHERE id = ?').get(row.animal_id);
@@ -1708,6 +1806,7 @@ app.get('/api/pets/:id/prontuario', (req, res) => {
         pendencias_saude: pet.pendencias_saude
       },
       integridade: integridadeResumo,
+      resumo_saude: calcularResumoSaude(events),
       total_eventos: events.length,
       eventos: events,
       custodias: custodias.map(c => ({
@@ -1998,6 +2097,11 @@ app.get('/api/meus-pets', authenticateToken, (req, res) => {
         dias_restantes: Math.round((new Date(`${a.proxima_data}T00:00:00Z`) - new Date(`${hoje}T00:00:00Z`)) / 86400000)
       }));
 
+      const eventosVisiveis = db.prepare(
+        "SELECT id, tipo, titulo, dados_json, ocorrido_em, proxima_data FROM prontuario_eventos WHERE animal_id = ? AND visibilidade IN ('publico', 'tutor')"
+      ).all(p.animal_id);
+      const saude = calcularResumoSaude(eventosVisiveis, hoje);
+
       const dataInicio = p.termo_assinado_em ? new Date(p.termo_assinado_em) : new Date(p.criado_em);
       const diasJuntos = Math.max(1, Math.floor((Date.now() - dataInicio.getTime()) / (1000 * 60 * 60 * 24)));
 
@@ -2028,6 +2132,7 @@ app.get('/api/meus-pets', authenticateToken, (req, res) => {
           orgao_emissor: 'Registro Digital Patinhas RN'
         },
         proxima_vacina: proxVacina ? { nome: proxVacina.titulo, data: proxVacina.proxima_data } : null,
+        saude,
         marcos: marcos,
         codigo_indicacao: indicacao ? indicacao.codigo : null
       };
@@ -2048,7 +2153,7 @@ app.post('/api/meus-pets/:id/acompanhamento', authenticateToken, (req, res) => {
       return res.status(403).json({ erro: 'Acesso negado. Apenas o tutor adotante oficial pode registrar acompanhamento nesta rota.', codigo: 403 });
     }
 
-    const { tipo, peso_kg, vacina_nome, data, proxima_dose, veterinario, clinica, observacao } = req.body || {};
+    const { tipo, peso_kg, vacina_nome, vermifugo_nome, motivo, data, proxima_dose, veterinario, clinica, observacao } = req.body || {};
     const dataEvento = data || new Date().toISOString().split('T')[0];
 
     if (!isValidIsoDate(dataEvento)) {
@@ -2097,10 +2202,17 @@ app.post('/api/meus-pets/:id/acompanhamento', authenticateToken, (req, res) => {
           VALUES (?, ?, 'primeira_vacina', 'Imunização garantida', 'Registrou vacina pós-adoção mantendo seu companheiro protegido.', '🛡️')
         `).run(req.user.id, petId);
       }
+    } else if (tipo === 'vermifugo' || vermifugo_nome) {
+      tipoEvento = 'vermifugo';
+      const nomeVermifugo = vermifugo_nome ? String(vermifugo_nome).trim().slice(0, 80) : '';
+      titulo = nomeVermifugo ? `Vermífugo: ${nomeVermifugo}` : 'Vermífugo administrado';
+      dadosJson = { vermifugo: nomeVermifugo || null, proxima_dose };
+      db.prepare('UPDATE animais SET vermifugado = 1 WHERE id = ?').run(petId);
     } else if (tipo === 'consulta') {
       tipoEvento = 'consulta';
-      titulo = 'Consulta Veterinária de Rotina';
-      dadosJson = { veterinario, clinica, retorno: proxima_dose };
+      const motivoConsulta = motivo ? String(motivo).trim().slice(0, 80) : '';
+      titulo = motivoConsulta ? `Consulta: ${motivoConsulta}` : 'Consulta Veterinária de Rotina';
+      dadosJson = { veterinario, clinica, motivo: motivoConsulta || null, retorno: proxima_dose };
     }
 
     const { id: acompId, hash_sha256: acompHash } = insertProntuarioEventoSeguro({
@@ -2344,3 +2456,4 @@ if (require.main === module) {
 }
 
 module.exports = app;
+module.exports.calcularResumoSaudeParaTeste = calcularResumoSaude;

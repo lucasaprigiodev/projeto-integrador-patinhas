@@ -7,90 +7,89 @@
   <link rel="stylesheet" href="styles.css">
   <script src="icons.js"></script>
   <style>
-    .tab-btn {
-      flex: 1;
-      padding: 12px 6px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      border: none;
-      background: none;
-      border-bottom: 2px solid transparent;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-family: inherit;
-    }
-    .tab-btn .ic { font-size: 17px; }
-    .tab-btn.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
-    }
-    .timeline-item {
-      display: flex;
-      gap: 12px;
-      position: relative;
-      padding-bottom: 16px;
-    }
-    .timeline-item:not(:last-child)::before {
-      content: '';
-      position: absolute;
-      left: 13px;
-      top: 28px;
-      bottom: 0;
-      width: 2px;
-      background: var(--border);
-    }
-    .timeline-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--surface-2);
-      border: 2px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      color: var(--primary);
-      flex-shrink: 0;
-      z-index: 1;
-    }
-    .badge-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      backdrop-filter: blur(4px);
-      z-index: 9999;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .modal-box {
-      background: var(--surface);
-      width: 100%;
-      max-width: 440px;
-      border-radius: 24px 24px 0 0;
-      padding: 24px 20px 32px;
-      box-shadow: 0 -10px 40px rgba(0,0,0,0.3);
-      animation: slideUp 0.25s ease-out;
-    }
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
+    .hub-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px 16px; padding: 2px 18px 4px; }
+    .hub-tabs::-webkit-scrollbar { display: none; }
+    .hub-tab { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: 700 12.5px var(--font-sans); cursor: pointer; transition: all 0.15s; }
+    .hub-tab .ic { font-size: 15px; }
+    .hub-tab.active { background: var(--text-1); border-color: var(--text-1); color: white; }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .sec-head h3 { font-size: 14px; font-weight: 800; color: var(--text-1); }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    .vazio { text-align: center; color: var(--text-3); padding: 18px 12px; font-size: 12.5px; line-height: 1.5; }
+    .badge-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn-mini { display: inline-flex; align-items: center; gap: 4px; border: none; background: var(--primary); color: white; border-radius: 10px; padding: 7px 11px; font: 700 12px var(--font-sans); cursor: pointer; flex-shrink: 0; }
+    .btn-mini.ghost { background: var(--surface-2); color: var(--text-1); }
+    .rotulo { font-size: 11px; font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+    .painel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+
+    /* Cuidados pendentes */
+    .cuidado { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+    .cuidado-ic { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .cuidado.atrasado { border-color: #FECACA; background: #FEF2F2; }
+    .cuidado.atrasado .cuidado-ic { background: #FEE2E2; color: #DC2626; }
+    .cuidado.proximo { border-color: #FDE68A; background: #FFFBEB; }
+    .cuidado.proximo .cuidado-ic { background: #FEF3C7; color: #B45309; }
+    .cuidado.agendado .cuidado-ic { background: var(--surface-2); color: var(--text-2); }
+    .cuidado-titulo { font-size: 13.5px; font-weight: 800; color: var(--text-1); }
+    .cuidado-sub { font-size: 11.5px; color: var(--text-2); }
+    .cuidado.atrasado .cuidado-sub b { color: #B91C1C; }
+    .cuidado.proximo .cuidado-sub b { color: #92400E; }
+
+    /* Painel de saúde */
+    .saude-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .saude-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); font-family: var(--font-sans); cursor: pointer; overflow: hidden; min-height: 128px; box-shadow: var(--shadow-sm); }
+    .saude-card-ic { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 6px; }
+    .saude-card-label { font-size: 11.5px; font-weight: 700; color: var(--text-3); }
+    .saude-card-valor { font-size: 18px; font-weight: 900; color: var(--text-1); letter-spacing: -0.3px; line-height: 1.2; }
+    .saude-card-sub { font-size: 11px; color: var(--text-2); line-height: 1.35; }
+    .saude-card-sub.alerta { color: #B91C1C; font-weight: 700; }
+    .spark { position: absolute; right: 10px; top: 16px; width: 64px; height: 24px; overflow: visible; }
+
+    .ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ficha-item { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+    .ficha-item .k { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.3px; }
+    .ficha-item .v { font-size: 13px; font-weight: 800; color: var(--text-1); margin-top: 2px; display: flex; align-items: center; gap: 5px; }
+    .ficha-item .v.ok { color: #047857; }
+    .ficha-item .v.pend { color: #B45309; }
+
+    /* Peso */
+    .variacao { font-size: 12px; font-weight: 800; padding: 2px 7px; border-radius: 999px; display: inline-flex; align-items: center; gap: 3px; }
+    .variacao.sobe { background: #EFF6FF; color: #1D4ED8; }
+    .variacao.desce { background: #FFF7ED; color: #C2410C; }
+    .variacao.igual { background: var(--surface-2); color: var(--text-2); }
+    .lista { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .lista-linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; font-size: 13px; }
+    .lista-linha + .lista-linha { border-top: 1px solid var(--border); }
+    .grafico-peso text { font: 600 9px var(--font-sans); fill: var(--text-3); }
+
+    /* Carteira (vacinas / vermífugos) */
+    .carteira { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .carteira-topo { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+    .carteira-doses { border-top: 1px dashed var(--border); padding: 4px 14px 8px 64px; }
+    .dose { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--text-2); padding: 5px 0; }
+    .dose > span:first-child { white-space: nowrap; font-weight: 700; }
+    .situacao { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .situacao.atrasado { background: #FEE2E2; color: #B91C1C; }
+    .situacao.proximo { background: #FEF3C7; color: #92400E; }
+    .situacao.agendado, .situacao.emdia { background: #ECFDF5; color: #047857; }
+    .situacao.sem { background: var(--surface-2); color: var(--text-3); }
+
+    /* Consultas */
+    .consulta { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 13px 14px; }
+    .consulta-data { font-size: 11px; font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.3px; }
+    .consulta-titulo { font-size: 14px; font-weight: 800; color: var(--text-1); margin: 2px 0 4px; }
+    .consulta-desc { font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+    .consulta-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .consulta-meta span { font-size: 11px; font-weight: 700; color: var(--text-2); background: var(--surface-2); padding: 3px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
+
+    /* Histórico */
+    .chips-filtro { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+    .chips-filtro button { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 5px 11px; font: 700 11.5px var(--font-sans); cursor: pointer; }
+    .chips-filtro button.ativo { background: var(--primary); border-color: var(--primary); color: white; }
+    .timeline-item { display: flex; gap: 12px; position: relative; padding-bottom: 14px; }
+    .timeline-item:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--border); }
+    .timeline-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--text-2); flex-shrink: 0; z-index: 1; }
+    .timeline-card { flex: 1; min-width: 0; background: var(--surface); border-radius: 14px; padding: 11px 13px; border: 1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -136,52 +135,119 @@
     </div>
 
     <!-- Navegação em Abas do Hub -->
-    <div style="display:flex;background:var(--surface);border-bottom:1px solid var(--border);margin-bottom:16px;">
-      <button class="tab-btn active" id="tabBtn-prontuario" onclick="switchHubTab('prontuario')"><i data-ic="stethoscope"></i> Prontuário</button>
-      <button class="tab-btn" id="tabBtn-peso" onclick="switchHubTab('peso')"><i data-ic="trending-up"></i> Peso</button>
-      <button class="tab-btn" id="tabBtn-agenda" onclick="switchHubTab('agenda')"><i data-ic="calendar"></i> Agenda</button>
-      <button class="tab-btn" id="tabBtn-marcos" onclick="switchHubTab('marcos')"><i data-ic="trophy"></i> Conquistas</button>
+    <div class="hub-tabs" role="tablist">
+      <button class="hub-tab active" id="tabBtn-resumo" onclick="switchHubTab('resumo')"><i data-ic="heart-pulse"></i> Saúde</button>
+      <button class="hub-tab" id="tabBtn-peso" onclick="switchHubTab('peso')"><i data-ic="weight"></i> Peso</button>
+      <button class="hub-tab" id="tabBtn-vacinas" onclick="switchHubTab('vacinas')"><i data-ic="syringe"></i> Vacinas</button>
+      <button class="hub-tab" id="tabBtn-vermifugos" onclick="switchHubTab('vermifugos')"><i data-ic="pill"></i> Vermífugos</button>
+      <button class="hub-tab" id="tabBtn-consultas" onclick="switchHubTab('consultas')"><i data-ic="stethoscope"></i> Consultas</button>
+      <button class="hub-tab" id="tabBtn-prontuario" onclick="switchHubTab('prontuario')"><i data-ic="history"></i> Histórico</button>
+      <button class="hub-tab" id="tabBtn-marcos" onclick="switchHubTab('marcos')"><i data-ic="trophy"></i> Conquistas</button>
     </div>
 
-    <!-- ABA 1: PRONTUÁRIO & LINHA DO TEMPO CLÍNICA -->
-    <div id="hubSection-prontuario">
+    <!-- ABA: RESUMO DE SAÚDE -->
+    <div id="hubSection-resumo">
+      <div class="sec-head">
+        <h3>Próximos cuidados</h3>
+        <span id="cuidadosBadge" class="badge-pill" style="background:var(--surface-2);color:var(--text-2);">—</span>
+      </div>
+      <div id="cuidadosLista" class="stack" style="margin-bottom:18px;">
+        <p class="vazio">Carregando...</p>
+      </div>
+
+      <div class="sec-head"><h3>Painel de saúde</h3></div>
+      <div class="saude-grid">
+        <button class="saude-card" onclick="switchHubTab('peso')">
+          <span class="saude-card-ic" style="background:#FFF1F2;color:var(--primary);"><i data-ic="weight"></i></span>
+          <span class="saude-card-label">Peso</span>
+          <span class="saude-card-valor num" id="cardPesoValor">—</span>
+          <span class="saude-card-sub" id="cardPesoSub">&nbsp;</span>
+          <svg id="cardPesoSpark" class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+        </button>
+        <button class="saude-card" onclick="switchHubTab('vacinas')">
+          <span class="saude-card-ic" style="background:#EEF2FF;color:#4F46E5;"><i data-ic="syringe"></i></span>
+          <span class="saude-card-label">Vacinas</span>
+          <span class="saude-card-valor" id="cardVacinaValor">—</span>
+          <span class="saude-card-sub" id="cardVacinaSub">&nbsp;</span>
+        </button>
+        <button class="saude-card" onclick="switchHubTab('vermifugos')">
+          <span class="saude-card-ic" style="background:#ECFDF5;color:#059669;"><i data-ic="pill"></i></span>
+          <span class="saude-card-label">Vermífugo</span>
+          <span class="saude-card-valor" id="cardVermValor">—</span>
+          <span class="saude-card-sub" id="cardVermSub">&nbsp;</span>
+        </button>
+        <button class="saude-card" onclick="switchHubTab('consultas')">
+          <span class="saude-card-ic" style="background:#FFF7ED;color:#EA580C;"><i data-ic="stethoscope"></i></span>
+          <span class="saude-card-label">Consultas</span>
+          <span class="saude-card-valor" id="cardConsultaValor">—</span>
+          <span class="saude-card-sub" id="cardConsultaSub">&nbsp;</span>
+        </button>
+      </div>
+
+      <div class="sec-head" style="margin-top:18px;"><h3>Ficha</h3></div>
+      <div id="fichaPet" class="ficha"></div>
+    </div>
+
+    <!-- ABA: PESO -->
+    <div id="hubSection-peso" style="display:none;">
+      <div class="painel">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div>
+            <div class="rotulo">Peso atual</div>
+            <div style="display:flex;align-items:baseline;gap:8px;">
+              <span id="pesoAtualDisplay" class="num" style="font-size:34px;font-weight:900;letter-spacing:-1px;color:var(--text-1);">—</span>
+              <span id="pesoVariacao" class="variacao"></span>
+            </div>
+            <div id="pesoMedidoEm" style="font-size:12px;color:var(--text-3);"></div>
+          </div>
+          <button onclick="abrirModalAcompanhamento('peso')" class="btn-mini"><i data-ic="plus"></i> Pesagem</button>
+        </div>
+        <div id="pesoGrafico" style="margin-top:14px;"></div>
+      </div>
+      <div class="sec-head"><h3>Pesagens</h3><span id="pesoTotal" class="badge-pill" style="background:var(--surface-2);color:var(--text-2);"></span></div>
+      <div id="pesoHistoricoList" class="lista"></div>
+    </div>
+
+    <!-- ABA: VACINAS -->
+    <div id="hubSection-vacinas" style="display:none;">
+      <div class="sec-head">
+        <h3>Carteira de vacinação</h3>
+        <button onclick="abrirModalAcompanhamento('vacina')" class="btn-mini"><i data-ic="plus"></i> Vacina</button>
+      </div>
+      <div id="vacinasLista" class="stack"></div>
+    </div>
+
+    <!-- ABA: VERMÍFUGOS -->
+    <div id="hubSection-vermifugos" style="display:none;">
+      <div class="sec-head">
+        <h3>Controle de vermífugos</h3>
+        <button onclick="abrirModalAcompanhamento('vermifugo')" class="btn-mini"><i data-ic="plus"></i> Vermífugo</button>
+      </div>
+      <div id="vermifugosLista" class="stack"></div>
+    </div>
+
+    <!-- ABA: CONSULTAS -->
+    <div id="hubSection-consultas" style="display:none;">
+      <div class="sec-head">
+        <h3>Consultas e exames</h3>
+        <button onclick="abrirModalAcompanhamento('consulta')" class="btn-mini"><i data-ic="plus"></i> Consulta</button>
+      </div>
+      <div id="consultasLista" class="stack"></div>
+    </div>
+
+    <!-- ABA: HISTÓRICO COMPLETO (PRONTUÁRIO) -->
+    <div id="hubSection-prontuario" style="display:none;">
       <!-- Banner de Auditoria Criptográfica SHA-256 (Segurança & Preservação de Dados) -->
-      <div id="boxIntegridadeSha256" style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div id="boxIntegridadeSha256" style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="min-width:0;">
           <div id="txtIntegridadeStatus" style="font-size:12px;font-weight:800;color:#065F46;display:flex;align-items:center;gap:6px;"><i data-ic="shield-check"></i> Prontuário protegido</div>
-          <div id="txtIntegridadeHash" style="font-size:10px;font-family:monospace;color:#047857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Selo em verificação...</div>
+          <div id="txtIntegridadeHash" style="font-size:10px;font-family:var(--font-mono, monospace);color:#047857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Selo em verificação...</div>
         </div>
         <button onclick="auditarIntegridadeAgora()" style="background:#059669;color:white;border:none;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Verificar</button>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="font-size:14px;font-weight:800;color:var(--text-1);">Histórico clínico</h3>
-        <span id="totalEventosBadge" class="badge-pill" style="background:#EEF2FF;color:#4338CA;">0 eventos</span>
-      </div>
+      <div id="filtrosHistorico" class="chips-filtro"></div>
       <div id="timelineContainer" style="margin-bottom:16px;">
-        <p style="text-align:center;color:var(--text-3);padding:20px;font-size:13px;">Carregando prontuário...</p>
-      </div>
-    </div>
-
-    <!-- ABA 2: CURVA DE CRESCIMENTO E PESO -->
-    <div id="hubSection-peso" style="display:none;">
-      <div style="background:var(--surface-2);border-radius:16px;padding:18px;margin-bottom:16px;border:1px solid var(--border);text-align:center;">
-        <div style="font-size:12px;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-bottom:4px;">Peso atual</div>
-        <div id="pesoAtualDisplay" style="font-size:36px;font-weight:900;color:var(--primary);letter-spacing:-1px;">-- kg</div>
-        <p style="font-size:12px;color:var(--text-2);margin-top:4px;">Evolução saudável monitorada pelo tutor no Patinhas</p>
-        <button onclick="abrirModalAcompanhamento('peso')" class="btn btn-primary" style="margin-top:12px;padding:8px 16px;font-size:12px;width:auto;">+ Registrar pesagem</button>
-      </div>
-      <h4 style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text-1);">Histórico de pesagens</h4>
-      <div id="pesoHistoricoList" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </div>
-
-    <!-- ABA 3: AGENDA E PREVENÇÃO -->
-    <div id="hubSection-agenda" style="display:none;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="font-size:14px;font-weight:800;color:var(--text-1);">Próximas doses e retornos</h3>
-        <span class="badge-pill" style="background:#FEF3C7;color:#92400E;">Preventivo</span>
-      </div>
-      <div id="agendaContainer">
-        <p style="text-align:center;color:var(--text-3);padding:20px;font-size:13px;">Nenhuma pendência para os próximos dias.</p>
+        <p class="vazio">Carregando prontuário...</p>
       </div>
     </div>
 
@@ -207,47 +273,55 @@
       <a id="btnVoltarPrincipal" href="05-home-swipe.html" class="btn btn-outline">Voltar para Descobrir</a>
     </div>
   </div>
-</div>
+  <!-- Registro de saúde: peso, vacina, vermífugo, consulta ou observação -->
+  <div id="modalAcomp" class="sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+    <form class="sheet" id="formAcomp" onsubmit="salvarRegistroAcompanhamento(event)">
+      <div class="sheet-handle"></div>
+      <h2 id="modalTitulo" style="font-size:18px;font-weight:800;margin-bottom:4px;">Registrar cuidado</h2>
+      <p style="font-size:12px;color:var(--text-2);margin-bottom:6px;">O registro entra no prontuário com selo de integridade e não pode ser apagado.</p>
 
-<!-- Modal Rápido de Registro de Saúde / Acompanhamento -->
-<div id="modalAcomp" class="modal-overlay" onclick="if(event.target===this) fecharModalAcompanhamento()">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h3 style="font-size:17px;font-weight:800;margin:0;">Registrar cuidado de saúde</h3>
-      <button onclick="fecharModalAcompanhamento()" style="border:none;background:none;font-size:22px;cursor:pointer;color:var(--text-3);">&times;</button>
-    </div>
-    <div class="input-group">
-      <label>Tipo de registro</label>
-      <div class="input-wrap">
-        <select id="modal-tipo" onchange="ajustarCamposModal()">
-          <option value="peso">Pesagem de rotina</option>
-          <option value="vacina">Vacina aplicada</option>
-          <option value="consulta">Consulta veterinária</option>
-          <option value="observacao">Observação / check-up</option>
-        </select>
+      <div class="chips-filtro" id="modalTipos" style="margin:10px 0 2px;">
+        <button type="button" data-tipo="peso">Peso</button>
+        <button type="button" data-tipo="vacina">Vacina</button>
+        <button type="button" data-tipo="vermifugo">Vermífugo</button>
+        <button type="button" data-tipo="consulta">Consulta</button>
+        <button type="button" data-tipo="observacao">Observação</button>
       </div>
-    </div>
-    <div class="input-group" id="group-peso">
-      <label>Peso (kg)</label>
-      <div class="input-wrap"><input type="number" step="0.1" id="modal-peso" placeholder="Ex: 14.5"></div>
-    </div>
-    <div class="input-group" id="group-vacina" style="display:none;">
-      <label>Vacina e lote</label>
-      <div class="input-wrap"><input type="text" id="modal-vacina-nome" placeholder="Ex: V10 Polivalente ou Antirrábica"></div>
-    </div>
-    <div class="input-group">
-      <label>Veterinário / Clínica (Opcional)</label>
-      <div class="input-wrap"><input type="text" id="modal-vet" placeholder="Ex: Dr. Roberto Silva • VetCare"></div>
-    </div>
-    <div class="input-group">
-      <label>Próxima dose ou retorno (opcional)</label>
-      <div class="input-wrap"><input type="date" id="modal-proxima"></div>
-    </div>
-    <div class="input-group">
-      <label>Anotações e evolução</label>
-      <textarea id="modal-obs" rows="2" placeholder="Como o pet se comportou, ganho de energia, adaptação..." style="width:100%;padding:10px 12px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:13px;resize:none;box-sizing:border-box;"></textarea>
-    </div>
-    <button id="btnSalvarAcomp" onclick="salvarRegistroAcompanhamento()" class="btn btn-primary" style="margin-top:12px;">Salvar no prontuário</button>
+
+      <div data-campo="peso">
+        <label class="sheet-label" for="modal-peso">Peso (kg)</label>
+        <input id="modal-peso" class="input" type="number" step="0.01" min="0.1" max="200" inputmode="decimal" placeholder="Ex.: 4,2">
+        <div id="modal-peso-dica" style="font-size:11.5px;color:var(--text-3);margin-top:4px;"></div>
+      </div>
+      <div data-campo="vacina">
+        <label class="sheet-label" for="modal-vacina-nome">Vacina</label>
+        <input id="modal-vacina-nome" class="input" maxlength="80" list="sugestoesVacina" placeholder="Ex.: V10, V4 Felina, Antirrábica">
+        <datalist id="sugestoesVacina"></datalist>
+      </div>
+      <div data-campo="vermifugo">
+        <label class="sheet-label" for="modal-vermifugo-nome">Vermífugo</label>
+        <input id="modal-vermifugo-nome" class="input" maxlength="80" list="sugestoesVermifugo" placeholder="Ex.: Drontal, Milbemax">
+        <datalist id="sugestoesVermifugo"></datalist>
+      </div>
+      <div data-campo="consulta">
+        <label class="sheet-label" for="modal-motivo">Motivo</label>
+        <input id="modal-motivo" class="input" maxlength="80" placeholder="Ex.: Check-up anual, coceira, retorno">
+      </div>
+      <label class="sheet-label" for="modal-data">Data</label>
+      <input id="modal-data" class="input" type="date" required>
+      <div data-campo="vacina vermifugo consulta">
+        <label class="sheet-label" for="modal-vet">Veterinário(a) ou clínica (opcional)</label>
+        <input id="modal-vet" class="input" maxlength="120" placeholder="Ex.: Dra. Ana · Clínica VetCare">
+        <label class="sheet-label" for="modal-proxima" id="modal-proxima-label">Próxima dose (opcional)</label>
+        <input id="modal-proxima" class="input" type="date">
+        <div class="chips-filtro" id="atalhosProxima" style="margin:6px 0 0;"></div>
+      </div>
+      <label class="sheet-label" for="modal-obs">Anotações (opcional)</label>
+      <textarea id="modal-obs" class="input" rows="2" maxlength="300" placeholder="Reações, orientações do veterinário, comportamento..."></textarea>
+
+      <button type="submit" id="btnSalvarAcomp" class="btn btn-primary" style="margin-top:16px;">Salvar no prontuário</button>
+      <button type="button" class="btn" onclick="fecharModalAcompanhamento()" style="margin-top:8px;background:transparent;color:var(--text-2);">Cancelar</button>
+    </form>
   </div>
 </div>
 
@@ -260,32 +334,509 @@ let petId = urlParams.get('petId');
 let currentPetData = null;
 let currentProntuario = null;
 
+const ABAS_HUB = ['resumo', 'peso', 'vacinas', 'vermifugos', 'consultas', 'prontuario', 'marcos'];
+const ICONES_TIPO = {
+  resgate: 'siren', triagem: 'clipboard-list', vacina: 'syringe', vermifugo: 'pill',
+  castracao: 'scissors', cirurgia: 'hospital', peso: 'weight', consulta: 'stethoscope',
+  adocao: 'house', exame: 'microscope', microchip: 'cpu', observacao: 'notebook-pen',
+  medicamento: 'pill', internacao: 'hospital', reabilitacao: 'heart-pulse'
+};
+const NOMES_TIPO = {
+  resgate: 'Resgate', triagem: 'Triagem', vacina: 'Vacina', vermifugo: 'Vermífugo', castracao: 'Castração',
+  cirurgia: 'Cirurgia', peso: 'Peso', consulta: 'Consulta', adocao: 'Adoção', exame: 'Exame',
+  microchip: 'Microchip', observacao: 'Observação', medicamento: 'Medicamento', internacao: 'Internação', reabilitacao: 'Reabilitação'
+};
+let souOngHub = false;
+let filtroHistorico = 'todos';
+
 function switchHubTab(tabName) {
-  ['prontuario', 'peso', 'agenda', 'marcos'].forEach(t => {
+  ABAS_HUB.forEach(t => {
     const sec = document.getElementById(`hubSection-${t}`);
     const btn = document.getElementById(`tabBtn-${t}`);
     if (sec) sec.style.display = (t === tabName) ? 'block' : 'none';
     if (btn) btn.classList.toggle('active', t === tabName);
   });
+  const btn = document.getElementById(`tabBtn-${tabName}`);
+  if (btn && btn.scrollIntoView) btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 }
 
-function abrirModalAcompanhamento(tipoPre = null) {
-  if (tipoPre) {
-    document.getElementById('modal-tipo').value = tipoPre;
-    ajustarCamposModal();
+// ---------- Datas ----------
+function hojeIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function somarDias(iso, dias) {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + dias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function diasAte(iso) {
+  if (!iso) return null;
+  return Math.round((new Date(`${String(iso).slice(0, 10)}T12:00:00`) - new Date(`${hojeIso()}T12:00:00`)) / 86400000);
+}
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function dataCurta(iso) {
+  if (!iso) return '';
+  const [a, m, d] = String(iso).slice(0, 10).split('-');
+  if (!d) return iso;
+  return `${Number(d)} ${MESES[Number(m) - 1]} ${a}`;
+}
+function relativo(iso) {
+  const n = diasAte(iso);
+  if (n === null) return '';
+  if (n === 0) return 'hoje';
+  if (n === 1) return 'amanhã';
+  if (n === -1) return 'ontem';
+  const abs = Math.abs(n);
+  const txt = abs < 45 ? `${abs} dias` : abs < 365 ? `${Math.round(abs / 30)} ${Math.round(abs / 30) === 1 ? 'mês' : 'meses'}` : (abs < 548 ? '1 ano' : `${Math.round(abs / 365)} anos`);
+  return n > 0 ? `em ${txt}` : `há ${txt}`;
+}
+function kg(v) { return `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`; }
+
+// ---------- Dados dos eventos ----------
+function dadosEv(e) { return e && e.dados && typeof e.dados === 'object' ? e.dados : {}; }
+function nomeVacina(e) { return dadosEv(e).vacina || String(e.titulo || '').replace(/^vacina:\s*/i, '') || 'Vacina'; }
+function nomeVermifugo(e) { const d = dadosEv(e); return d.vermifugo || d.medicamento || String(e.titulo || '').replace(/^verm[ií]fugo:\s*/i, '') || 'Vermífugo'; }
+function chaveSerie(nome) {
+  return String(nome).toLowerCase().replace(/\(.*?\)/g, '').replace(/\b(\d+[ªa]?\s*dose|refor[çc]o( anual)?)\b/g, '').replace(/\s+/g, ' ').trim();
+}
+function profissionalDe(e) {
+  return [e.profissional && !/\(tutor\)/i.test(e.profissional) ? e.profissional : '', e.clinica && e.clinica !== 'Em casa' ? e.clinica : ''].filter(Boolean).join(' · ');
+}
+function situacaoDe(iso) {
+  const n = diasAte(iso);
+  if (n === null) return { cls: 'sem', txt: 'Sem próxima dose' };
+  if (n < 0) return { cls: 'atrasado', txt: `Atrasada ${relativo(iso).replace('há ', 'há ')}` };
+  if (n <= 14) return { cls: 'proximo', txt: `Vence ${relativo(iso)}` };
+  return { cls: 'emdia', txt: 'Em dia' };
+}
+
+// ---------- Resumo ----------
+function renderSaude(pront) {
+  const eventos = (pront && pront.eventos) || [];
+  const resumo = (pront && pront.resumo_saude) || null;
+  renderCuidados(resumo ? resumo.cuidados : []);
+  renderCardsSaude(resumo, eventos);
+  renderFicha(pront && pront.animal);
+  renderPeso(resumo ? resumo.peso : null);
+  renderCarteira('vacinasLista', eventos.filter(e => e.tipo === 'vacina'), nomeVacina, 'syringe', 'vacina', 'Nenhuma vacina registrada ainda.');
+  renderCarteira('vermifugosLista', eventos.filter(e => e.tipo === 'vermifugo'), nomeVermifugo, 'pill', 'vermifugo', 'Nenhum vermífugo registrado ainda.');
+  renderConsultas(eventos.filter(e => ['consulta', 'exame', 'triagem', 'cirurgia', 'castracao', 'internacao'].includes(e.tipo)));
+  renderFiltrosHistorico(eventos);
+  renderTimeline(eventos);
+  preencherSugestoes(eventos);
+}
+
+function renderCuidados(cuidados) {
+  const el = document.getElementById('cuidadosLista');
+  const badge = document.getElementById('cuidadosBadge');
+  const atrasados = cuidados.filter(c => c.situacao === 'atrasado').length;
+  badge.textContent = atrasados ? `${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}` : cuidados.length ? 'Tudo em dia' : 'Nada agendado';
+  badge.style.background = atrasados ? '#FEE2E2' : '#ECFDF5';
+  badge.style.color = atrasados ? '#B91C1C' : '#047857';
+  if (!cuidados.length) {
+    el.innerHTML = `<div class="cuidado agendado"><span class="cuidado-ic">${ic('calendar-check')}</span>
+      <div style="flex:1;"><div class="cuidado-titulo">Nenhuma dose ou retorno agendado</div>
+      <div class="cuidado-sub">Ao registrar uma vacina, vermífugo ou consulta, informe a próxima data para receber o lembrete aqui.</div></div></div>`;
+    return;
   }
-  document.getElementById('modalAcomp').style.display = 'flex';
+  const rotulo = { vacina: 'Vacina', vermifugo: 'Vermífugo', consulta: 'Retorno' };
+  el.innerHTML = cuidados.slice(0, 5).map(c => {
+    const quando = c.situacao === 'atrasado' ? `<b>Atrasado ${relativo(c.data_prevista)}</b>` : `<b>${relativo(c.data_prevista)}</b>`;
+    const titulo = c.tipo === 'consulta' ? 'Retorno ao veterinário' : `${rotulo[c.tipo] || ''}: ${escapeHtml(c.nome)}`;
+    const nomeAttr = c.tipo === 'consulta' ? '' : escapeHtml(c.nome).replace(/'/g, '&#39;');
+    return `<div class="cuidado ${c.situacao}">
+      <span class="cuidado-ic">${ic(ICONES_TIPO[c.tipo] || 'calendar')}</span>
+      <div style="flex:1;min-width:0;">
+        <div class="cuidado-titulo">${titulo}</div>
+        <div class="cuidado-sub">${quando} · ${dataCurta(c.data_prevista)}</div>
+      </div>
+      <button type="button" class="btn-mini ${c.situacao === 'agendado' ? 'ghost' : ''}" onclick="abrirModalAcompanhamento('${c.tipo}', '${nomeAttr}')">Registrar</button>
+    </div>`;
+  }).join('');
+}
+
+function sparkline(svg, serie) {
+  if (!svg) return;
+  if (!serie || serie.length < 2) { svg.innerHTML = ''; return; }
+  const pts = serie.slice(-8);
+  const vals = pts.map(p => p.kg);
+  const min = Math.min(...vals), max = Math.max(...vals), amp = (max - min) || 1;
+  const xy = pts.map((p, i) => [i / (pts.length - 1) * 100, 24 - (p.kg - min) / amp * 20]);
+  const last = xy[xy.length - 1];
+  svg.innerHTML = `<polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="2.5" fill="var(--primary)"/>`;
+}
+
+function renderCardsSaude(resumo, eventos) {
+  const p = resumo && resumo.peso;
+  if (p && p.atual_kg) {
+    document.getElementById('cardPesoValor').textContent = kg(p.atual_kg);
+    document.getElementById('cardPesoSub').textContent = p.variacao_kg === null ? `medido ${relativo(p.medido_em)}`
+      : p.variacao_kg === 0 ? 'Estável desde a pesagem anterior'
+      : `${p.variacao_kg > 0 ? '+' : ''}${p.variacao_kg.toLocaleString('pt-BR')} kg desde a anterior`;
+    sparkline(document.getElementById('cardPesoSpark'), p.serie);
+  } else {
+    document.getElementById('cardPesoValor').textContent = 'Sem registro';
+    document.getElementById('cardPesoSub').textContent = 'Registre a primeira pesagem';
+  }
+
+  const vacinas = eventos.filter(e => e.tipo === 'vacina');
+  const vSub = document.getElementById('cardVacinaSub');
+  const atrasadasVac = resumo ? resumo.vacinas.atrasadas : 0;
+  document.getElementById('cardVacinaValor').textContent = !vacinas.length ? 'Nenhuma' : atrasadasVac ? `${atrasadasVac} atrasada${atrasadasVac > 1 ? 's' : ''}` : 'Em dia';
+  const proxVac = resumo && resumo.cuidados.find(c => c.tipo === 'vacina' && c.situacao !== 'atrasado');
+  vSub.textContent = !vacinas.length ? 'Registre a carteira de vacinação' : proxVac ? `Próxima ${relativo(proxVac.data_prevista)}` : `${vacinas.length} ${vacinas.length === 1 ? 'dose aplicada' : 'doses aplicadas'}`;
+  vSub.classList.toggle('alerta', Boolean(atrasadasVac));
+
+  const verm = resumo && resumo.vermifugo;
+  const vmSub = document.getElementById('cardVermSub');
+  if (verm && verm.ultimo_em) {
+    document.getElementById('cardVermValor').textContent = relativo(verm.ultimo_em).replace(/^./, ch => ch.toUpperCase());
+    const atrasado = verm.proxima_data && diasAte(verm.proxima_data) < 0;
+    vmSub.textContent = verm.proxima_data ? (atrasado ? `Dose atrasada ${relativo(verm.proxima_data)}` : `Próxima ${relativo(verm.proxima_data)}`) : 'Sem próxima dose';
+    vmSub.classList.toggle('alerta', Boolean(atrasado));
+  } else {
+    document.getElementById('cardVermValor').textContent = 'Nenhum';
+    vmSub.textContent = 'Registre a vermifugação';
+  }
+
+  const cons = resumo && resumo.consulta;
+  const nCons = eventos.filter(e => e.tipo === 'consulta').length;
+  if (cons && cons.ultima_em) {
+    document.getElementById('cardConsultaValor').textContent = relativo(cons.ultima_em).replace(/^./, ch => ch.toUpperCase());
+    document.getElementById('cardConsultaSub').textContent = cons.retorno && diasAte(cons.retorno) >= 0 ? `Retorno ${relativo(cons.retorno)}` : `${nCons} ${nCons === 1 ? 'consulta' : 'consultas'} no histórico`;
+  } else {
+    document.getElementById('cardConsultaValor').textContent = 'Nenhuma';
+    document.getElementById('cardConsultaSub').textContent = 'Registre a primeira consulta';
+  }
+}
+
+function renderFicha(animal) {
+  const el = document.getElementById('fichaPet');
+  if (!el) return;
+  const pet = currentPetData || {};
+  const a = animal || {};
+  const item = (k, v, cls = '') => `<div class="ficha-item"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`;
+  el.innerHTML = [
+    item('Espécie', escapeHtml(pet.species || pet.especie || '—')),
+    item('Porte e sexo', escapeHtml([pet.size || pet.porte, pet.gender || pet.sexo].filter(Boolean).join(' · ') || '—')),
+    item('Castração', a.castrado ? `${ic('circle-check')} Castrado(a)` : `${ic('circle-alert')} Pendente`, a.castrado ? 'ok' : 'pend'),
+    item('Microchip', a.microchip ? `<span style="font-family:var(--font-mono,monospace);font-size:11.5px;">${escapeHtml(a.microchip)}</span>` : `${ic('circle-alert')} Sem chip`, a.microchip ? '' : 'pend')
+  ].join('');
+}
+
+// ---------- Peso ----------
+function renderPeso(peso) {
+  const serie = (peso && peso.serie) || [];
+  const list = document.getElementById('pesoHistoricoList');
+  document.getElementById('pesoTotal').textContent = serie.length ? `${serie.length} ${serie.length === 1 ? 'registro' : 'registros'}` : '';
+  const varEl = document.getElementById('pesoVariacao');
+  if (!serie.length) {
+    document.getElementById('pesoAtualDisplay').textContent = '—';
+    document.getElementById('pesoMedidoEm').textContent = 'Nenhuma pesagem registrada';
+    varEl.innerHTML = '';
+    document.getElementById('pesoGrafico').innerHTML = '';
+    list.innerHTML = '<p class="vazio">Pese o pet uma vez por mês para acompanhar a curva de crescimento.</p>';
+    return;
+  }
+  document.getElementById('pesoAtualDisplay').textContent = kg(peso.atual_kg);
+  document.getElementById('pesoMedidoEm').textContent = `Medido ${relativo(peso.medido_em)} · ${dataCurta(peso.medido_em)}`;
+  if (peso.variacao_kg !== null) {
+    const v = peso.variacao_kg;
+    const cls = v > 0 ? 'sobe' : v < 0 ? 'desce' : 'igual';
+    varEl.className = `variacao ${cls}`;
+    varEl.innerHTML = v === 0 ? `${ic('minus')} estável` : `${ic(v > 0 ? 'trending-up' : 'trending-down')} ${v > 0 ? '+' : ''}${v.toLocaleString('pt-BR')} kg`;
+  } else varEl.innerHTML = '';
+
+  document.getElementById('pesoGrafico').innerHTML = graficoPeso(serie);
+
+  const linhas = serie.map((p, i) => ({ ...p, delta: i ? Math.round((p.kg - serie[i - 1].kg) * 100) / 100 : null })).reverse();
+  list.innerHTML = linhas.map(p => `
+    <div class="lista-linha">
+      <div><div class="num" style="font-weight:800;color:var(--text-1);">${kg(p.kg)}</div><div style="font-size:11px;color:var(--text-3);">${dataCurta(p.data)}</div></div>
+      ${p.delta === null ? '<span class="variacao igual">primeiro registro</span>' : p.delta === 0 ? '<span class="variacao igual">estável</span>' : `<span class="variacao ${p.delta > 0 ? 'sobe' : 'desce'}">${p.delta > 0 ? '+' : ''}${p.delta.toLocaleString('pt-BR')} kg</span>`}
+    </div>`).join('');
+}
+
+function graficoPeso(serie) {
+  if (serie.length < 2) return '<p class="vazio" style="padding:10px 0 0;">O gráfico aparece a partir da segunda pesagem.</p>';
+  const pts = serie.slice(-12);
+  const W = 320, H = 150, padL = 34, padR = 10, padT = 12, padB = 24;
+  const vals = pts.map(p => p.kg);
+  let min = Math.min(...vals), max = Math.max(...vals);
+  const folga = Math.max((max - min) * 0.25, 0.2);
+  min = Math.max(0, min - folga); max = max + folga;
+  const tempos = pts.map(p => new Date(`${p.data}T12:00:00`).getTime());
+  const t0 = tempos[0], t1 = tempos[tempos.length - 1] || t0 + 1;
+  const x = t => padL + ((t - t0) / ((t1 - t0) || 1)) * (W - padL - padR);
+  const y = v => padT + (1 - (v - min) / ((max - min) || 1)) * (H - padT - padB);
+  const xy = pts.map((p, i) => [x(tempos[i]), y(p.kg)]);
+  const linha = xy.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+  const area = `${padL},${H - padB} ${linha} ${xy[xy.length - 1][0].toFixed(1)},${H - padB}`;
+  const grades = [0, 0.5, 1].map(f => {
+    const v = min + (max - min) * f;
+    return `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-dasharray="3 3"/>
+      <text x="${padL - 6}" y="${y(v) + 3}" text-anchor="end">${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</text>`;
+  }).join('');
+  const rotX = [0, pts.length - 1].map(i => `<text x="${xy[i][0]}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}">${dataCurta(pts[i].data).replace(/ \d{4}$/, m => ' ' + m.trim().slice(2))}</text>`).join('');
+  return `<svg class="grafico-peso" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico da evolução do peso">
+    <defs><linearGradient id="gradPeso" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--primary)" stop-opacity="0.22"/><stop offset="1" stop-color="var(--primary)" stop-opacity="0"/></linearGradient></defs>
+    ${grades}
+    <polygon points="${area}" fill="url(#gradPeso)"/>
+    <polyline points="${linha}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === xy.length - 1 ? 4.5 : 3}" fill="${i === xy.length - 1 ? 'var(--primary)' : 'white'}" stroke="var(--primary)" stroke-width="2"><title>${kg(pts[i].kg)} · ${dataCurta(pts[i].data)}</title></circle>`).join('')}
+    ${rotX}
+  </svg>`;
+}
+
+// ---------- Carteiras (vacinas e vermífugos) ----------
+function renderCarteira(containerId, eventos, nomeDe, icone, tipo, vazio) {
+  const el = document.getElementById(containerId);
+  if (!eventos.length) {
+    el.innerHTML = `<div class="painel" style="text-align:center;">
+      <div class="icon-tile" style="width:52px;height:52px;border-radius:16px;font-size:24px;margin-bottom:10px;">${ic(icone)}</div>
+      <p style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:4px;">${vazio}</p>
+      <p style="font-size:12px;color:var(--text-2);margin-bottom:12px;">Registre as doses para acompanhar as datas de reforço.</p>
+      <button class="btn-mini" onclick="abrirModalAcompanhamento('${tipo}')">${ic('plus')} Registrar</button></div>`;
+    return;
+  }
+  const grupos = new Map();
+  eventos.slice().sort((a, b) => String(a.ocorrido_em).localeCompare(String(b.ocorrido_em)) || a.id - b.id).forEach(e => {
+    const nome = nomeDe(e);
+    const k = chaveSerie(nome);
+    if (!grupos.has(k)) grupos.set(k, { nome: nome.replace(/\s*\(.*?\)\s*/g, ' ').trim(), doses: [] });
+    grupos.get(k).doses.push(e);
+  });
+  const ordem = { atrasado: 0, proximo: 1, emdia: 2, sem: 3 };
+  const cards = [...grupos.values()].map(g => {
+    const ultima = g.doses[g.doses.length - 1];
+    return { ...g, ultima, sit: situacaoDe(ultima.proxima_data) };
+  }).sort((a, b) => ordem[a.sit.cls] - ordem[b.sit.cls] || String(b.ultima.ocorrido_em).localeCompare(String(a.ultima.ocorrido_em)));
+
+  el.innerHTML = cards.map(c => {
+    const nomeAttr = escapeHtml(c.nome).replace(/'/g, '&#39;');
+    return `<div class="carteira">
+      <div class="carteira-topo">
+        <span class="cuidado-ic" style="background:var(--surface-2);color:var(--text-2);">${ic(icone)}</span>
+        <div style="flex:1;min-width:0;">
+          <div class="cuidado-titulo">${escapeHtml(c.nome)}</div>
+          <div class="cuidado-sub">${c.doses.length} ${c.doses.length === 1 ? 'dose' : 'doses'} · última ${dataCurta(c.ultima.ocorrido_em)}</div>
+          ${c.ultima.proxima_data ? `<div class="cuidado-sub">Próxima: <b>${dataCurta(c.ultima.proxima_data)}</b> (${relativo(c.ultima.proxima_data)})</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="situacao ${c.sit.cls}">${c.sit.txt}</span>
+          <button class="btn-mini ghost" style="padding:5px 9px;font-size:11px;" onclick="abrirModalAcompanhamento('${tipo}', '${nomeAttr}')">${ic('plus')} Dose</button>
+        </div>
+      </div>
+      <div class="carteira-doses">
+        ${c.doses.slice().reverse().map(d => {
+          const dd = dadosEv(d);
+          const extra = [dd.lote ? `lote ${escapeHtml(dd.lote)}` : '', escapeHtml(profissionalDe(d))].filter(Boolean).join(' · ');
+          return `<div class="dose"><span>${dataCurta(d.ocorrido_em)}</span><span style="text-align:right;color:var(--text-3);">${extra || '—'}</span></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Consultas ----------
+function renderConsultas(eventos) {
+  const el = document.getElementById('consultasLista');
+  if (!eventos.length) {
+    el.innerHTML = `<div class="painel" style="text-align:center;">
+      <div class="icon-tile" style="width:52px;height:52px;border-radius:16px;font-size:24px;margin-bottom:10px;">${ic('stethoscope')}</div>
+      <p style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:12px;">Nenhuma consulta registrada ainda.</p>
+      <button class="btn-mini" onclick="abrirModalAcompanhamento('consulta')">${ic('plus')} Registrar consulta</button></div>`;
+    return;
+  }
+  el.innerHTML = eventos.map(e => {
+    const prof = profissionalDe(e);
+    const retornoFuturo = e.proxima_data && diasAte(e.proxima_data) >= 0;
+    return `<div class="consulta">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="consulta-data">${dataCurta(e.ocorrido_em)} · ${relativo(e.ocorrido_em)}</span>
+        <span class="situacao sem">${NOMES_TIPO[e.tipo] || e.tipo}</span>
+      </div>
+      <div class="consulta-titulo">${escapeHtml(String(e.titulo || '').replace(/^consulta:\s*/i, ''))}</div>
+      ${e.descricao ? `<div class="consulta-desc">${escapeHtml(e.descricao)}</div>` : ''}
+      <div class="consulta-meta">
+        ${prof ? `<span>${ic('stethoscope')} ${escapeHtml(prof)}</span>` : ''}
+        ${e.crmv ? `<span>${escapeHtml(e.crmv)}</span>` : ''}
+        ${e.proxima_data ? `<span style="${retornoFuturo ? 'background:#FFFBEB;color:#92400E;' : ''}">${ic('calendar')} Retorno ${dataCurta(e.proxima_data)}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Histórico ----------
+function renderFiltrosHistorico(eventos) {
+  const tipos = [...new Set(eventos.map(e => e.tipo))];
+  const el = document.getElementById('filtrosHistorico');
+  if (!el) return;
+  if (filtroHistorico !== 'todos' && !tipos.includes(filtroHistorico)) filtroHistorico = 'todos';
+  el.innerHTML = ['todos', ...tipos].map(t => `<button type="button" class="${t === filtroHistorico ? 'ativo' : ''}" onclick="filtrarHistorico('${t}')">${t === 'todos' ? `Todos · ${eventos.length}` : (NOMES_TIPO[t] || t)}</button>`).join('');
+}
+function filtrarHistorico(t) {
+  filtroHistorico = t;
+  const eventos = (currentProntuario && currentProntuario.eventos) || [];
+  renderFiltrosHistorico(eventos);
+  renderTimeline(eventos);
+}
+
+function renderTimeline(eventos) {
+  const container = document.getElementById('timelineContainer');
+  const lista = filtroHistorico === 'todos' ? eventos : eventos.filter(e => e.tipo === filtroHistorico);
+  if (!lista.length) {
+    container.innerHTML = '<p class="vazio">Nenhum registro clínico ainda.</p>';
+    return;
+  }
+  container.innerHTML = lista.map(e => {
+    const prof = profissionalDe(e);
+    return `<div class="timeline-item">
+      <div class="timeline-icon">${ic(ICONES_TIPO[e.tipo] || 'paw-print')}</div>
+      <div class="timeline-card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+          <strong style="font-size:13px;color:var(--text-1);">${escapeHtml(e.titulo)}</strong>
+          <span style="font-size:10.5px;color:var(--text-3);white-space:nowrap;">${dataCurta(e.ocorrido_em)}</span>
+        </div>
+        ${e.descricao ? `<p style="font-size:12px;color:var(--text-2);margin:3px 0 0;line-height:1.45;">${escapeHtml(e.descricao)}</p>` : ''}
+        ${prof ? `<div style="font-size:11px;color:var(--text-2);font-weight:700;margin-top:6px;">${escapeHtml(prof)}${e.crmv ? ' · ' + escapeHtml(e.crmv) : ''}</div>` : ''}
+        ${e.proxima_data ? `<div style="font-size:11px;color:#B45309;font-weight:700;margin-top:3px;">Próxima data: ${dataCurta(e.proxima_data)}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:10px;color:var(--text-3);">
+          <span>por ${escapeHtml((e.autor && e.autor.nome) || '—')}</span>
+          ${e.hash_sha256 ? `<span style="font-family:var(--font-mono,monospace);color:#059669;">selo ${escapeHtml(e.hash_sha256.slice(0, 10))}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Registro ----------
+function preencherSugestoes(eventos) {
+  const base = { vacina: ['V8', 'V10', 'V4 Felina', 'V5 Felina', 'Antirrábica', 'Gripe canina', 'Giárdia'], vermifugo: ['Drontal', 'Milbemax', 'Vermivet', 'Endogard'] };
+  const usados = { vacina: eventos.filter(e => e.tipo === 'vacina').map(nomeVacina), vermifugo: eventos.filter(e => e.tipo === 'vermifugo').map(nomeVermifugo) };
+  const fill = (id, tipo) => {
+    const nomes = [...new Set([...usados[tipo].map(n => n.replace(/\s*\(.*?\)\s*/g, ' ').trim()), ...base[tipo]])];
+    document.getElementById(id).innerHTML = nomes.map(n => `<option value="${escapeHtml(n)}">`).join('');
+  };
+  fill('sugestoesVacina', 'vacina');
+  fill('sugestoesVermifugo', 'vermifugo');
+}
+
+let tipoModal = 'peso';
+function selecionarTipoModal(tipo) {
+  tipoModal = tipo;
+  document.querySelectorAll('#modalTipos button').forEach(b => b.classList.toggle('ativo', b.dataset.tipo === tipo));
+  document.querySelectorAll('#formAcomp [data-campo]').forEach(el => {
+    el.style.display = el.dataset.campo.split(' ').includes(tipo) ? 'block' : 'none';
+  });
+  document.getElementById('modal-peso').required = tipo === 'peso';
+  document.getElementById('modal-vacina-nome').required = tipo === 'vacina';
+  document.getElementById('modal-vermifugo-nome').required = tipo === 'vermifugo';
+  const titulos = { peso: 'Registrar pesagem', vacina: 'Registrar vacina', vermifugo: 'Registrar vermífugo', consulta: 'Registrar consulta', observacao: 'Registrar observação' };
+  const nome = currentPetData ? (currentPetData.name || currentPetData.nome) : '';
+  document.getElementById('modalTitulo').textContent = `${titulos[tipo]}${nome ? ' · ' + nome : ''}`;
+  document.getElementById('modal-proxima-label').textContent = tipo === 'consulta' ? 'Retorno (opcional)' : 'Próxima dose (opcional)';
+  const atalhos = tipo === 'vacina' ? [['21 dias', 21], ['1 ano', 365]] : tipo === 'vermifugo' ? [['3 meses', 90], ['6 meses', 180]] : [['15 dias', 15], ['30 dias', 30], ['6 meses', 180]];
+  document.getElementById('atalhosProxima').innerHTML = atalhos.map(([r, d]) => `<button type="button" onclick="definirProxima(${d})">+ ${r}</button>`).join('');
+  const peso = currentProntuario && currentProntuario.resumo_saude && currentProntuario.resumo_saude.peso;
+  document.getElementById('modal-peso-dica').textContent = peso && peso.atual_kg ? `Último registro: ${kg(peso.atual_kg)} (${relativo(peso.medido_em)})` : '';
+}
+function definirProxima(dias) {
+  const base = document.getElementById('modal-data').value || hojeIso();
+  document.getElementById('modal-proxima').value = somarDias(base, dias);
+}
+
+function abrirModalAcompanhamento(tipoPre = 'peso', nomePre = '') {
+  document.getElementById('formAcomp').reset();
+  document.getElementById('modal-data').value = hojeIso();
+  document.getElementById('modal-data').max = hojeIso();
+  selecionarTipoModal(tipoPre || 'peso');
+  if (nomePre && tipoPre === 'vacina') document.getElementById('modal-vacina-nome').value = nomePre;
+  if (nomePre && tipoPre === 'vermifugo') document.getElementById('modal-vermifugo-nome').value = nomePre;
+  document.getElementById('modalAcomp').hidden = false;
 }
 
 function fecharModalAcompanhamento() {
-  document.getElementById('modalAcomp').style.display = 'none';
+  document.getElementById('modalAcomp').hidden = true;
 }
 
-function ajustarCamposModal() {
-  const tipo = document.getElementById('modal-tipo').value;
-  document.getElementById('group-peso').style.display = (tipo === 'peso') ? 'block' : 'none';
-  document.getElementById('group-vacina').style.display = (tipo === 'vacina') ? 'block' : 'none';
+async function salvarRegistroAcompanhamento(ev) {
+  if (ev) ev.preventDefault();
+  const tipo = tipoModal;
+  const val = id => document.getElementById(id).value.trim();
+  const data = val('modal-data');
+  const proxima = ['vacina', 'vermifugo', 'consulta'].includes(tipo) ? val('modal-proxima') : '';
+  const vet = ['vacina', 'vermifugo', 'consulta'].includes(tipo) ? val('modal-vet') : '';
+  const obs = val('modal-obs');
+  if (proxima && data && proxima <= data) {
+    showApiToast('error', 'A próxima data precisa ser depois da data do registro.', 3500);
+    return;
+  }
+
+  const btn = document.getElementById('btnSalvarAcomp');
+  btn.disabled = true;
+  btn.textContent = 'Salvando...';
+  const petIdToUse = currentPetData ? currentPetData.id : petId;
+
+  try {
+    if (souOngHub) {
+      // Gestores (ONG/Admin) gravam pela rota geral do prontuário
+      const nomes = { vacina: val('modal-vacina-nome'), vermifugo: val('modal-vermifugo-nome') };
+      const titulos = {
+        peso: `Registro de Peso: ${val('modal-peso')} kg`,
+        vacina: `Vacina: ${nomes.vacina}`,
+        vermifugo: `Vermífugo: ${nomes.vermifugo}`,
+        consulta: val('modal-motivo') ? `Consulta: ${val('modal-motivo')}` : 'Consulta Veterinária',
+        observacao: 'Observação'
+      };
+      const dados = tipo === 'peso' ? { peso_kg: Number(val('modal-peso')) } : tipo === 'vacina' ? { vacina: nomes.vacina } : tipo === 'vermifugo' ? { vermifugo: nomes.vermifugo } : null;
+      await PatinhasAPI.adicionarEventoProntuario(petIdToUse, {
+        tipo, titulo: titulos[tipo], descricao: obs || null, dados, ocorrido_em: data,
+        proxima_data: proxima || null, clinica: vet || null, visibilidade: 'publico'
+      });
+    } else {
+      await PatinhasAPI.registrarAcompanhamento(petIdToUse, {
+        tipo,
+        data,
+        peso_kg: tipo === 'peso' ? parseFloat(val('modal-peso').replace(',', '.')) : undefined,
+        vacina_nome: tipo === 'vacina' ? val('modal-vacina-nome') : undefined,
+        vermifugo_nome: tipo === 'vermifugo' ? val('modal-vermifugo-nome') : undefined,
+        motivo: tipo === 'consulta' ? val('modal-motivo') : undefined,
+        clinica: vet || undefined,
+        proxima_dose: proxima || undefined,
+        observacao: obs || undefined
+      });
+    }
+    showApiToast('success', 'Registro salvo no prontuário.', 3000);
+    fecharModalAcompanhamento();
+    await recarregarProntuario();
+  } catch (err) {
+    showApiToast('error', 'Não foi possível salvar: ' + ((err && err.message) || 'tente novamente.'), 4000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Salvar no prontuário';
+  }
 }
+
+async function recarregarProntuario() {
+  const id = (currentPetData && currentPetData.id) || petId;
+  const prontData = await PatinhasAPI.getProntuario(id);
+  if (prontData && Array.isArray(prontData.eventos)) {
+    currentProntuario = prontData;
+    atualizarBannerIntegridade(prontData.integridade);
+    renderSaude(prontData);
+  }
+}
+
+document.getElementById('modalTipos').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tipo]');
+  if (b) selecionarTipoModal(b.dataset.tipo);
+});
+document.getElementById('modalAcomp').addEventListener('click', e => {
+  if (e.target.id === 'modalAcomp') fecharModalAcompanhamento();
+});
 
 function mostrarSemPet() {
   const btn = document.getElementById('btnAddSaude');
@@ -304,6 +855,7 @@ async function initHub() {
     const json = await loadDb();
     const authUser = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
     const souOng = Boolean(authUser && (authUser.perfil === 'ong' || authUser.perfil === 'admin'));
+    souOngHub = souOng;
     const matches = json.matches || [];
     let match = null;
     if (matchId) match = matches.find(m => String(m.id) === String(matchId));
@@ -334,6 +886,12 @@ async function initHub() {
       badgeGuarda.innerText = 'Aguardando aprovação';
       badgeGuarda.style.background = '#D97706';
     }
+    if (!match && souOng) {
+      // Pet ainda sem adoção aprovada: está sob os cuidados da ONG
+      badgeGuarda.innerText = pet && pet.status === 'adotado' ? 'Adotado' : 'Sob cuidado da ONG';
+      badgeGuarda.style.background = '#475569';
+      document.getElementById('acompTutorName').innerText = 'ainda sem tutor';
+    }
     if (!souOng && window.PatinhasAPI) {
       PatinhasAPI.refreshTutorStatus().then(({ pets }) => {
         const meu = (pets || []).find(x => String(x.id) === String(resolvedPetId));
@@ -345,7 +903,6 @@ async function initHub() {
     if (pet) {
       document.getElementById('acompPetBreed').innerText = `${pet.breed || 'SRD'} • ${pet.age || '2 anos'}`;
       if (pet.microchip) document.getElementById('acompChip').innerText = pet.microchip;
-      if (pet.peso_atual_kg) document.getElementById('pesoAtualDisplay').innerText = `${pet.peso_atual_kg} kg`;
     }
 
     // Configuração de navegação contextual baseada no perfil autenticado
@@ -369,17 +926,18 @@ async function initHub() {
       }
     } else {
       if (btnVoltar) {
-        btnVoltar.href = '14-meus-anuncios.html';
-        btnVoltar.innerText = 'Voltar para minhas adoções';
+        btnVoltar.href = '16-meus-pets.html';
+        btnVoltar.innerText = 'Voltar para Meus Pets';
       }
       if (btnChat) {
         btnChat.innerText = 'Falar com a ONG';
       }
       if (linkBackTop) {
-        linkBackTop.href = '14-meus-anuncios.html';
+        linkBackTop.href = '16-meus-pets.html';
       }
     }
 
+    if (!match) document.getElementById('btnChatAjuda').style.display = 'none';
     if (match) {
       document.getElementById('btnChatAjuda').href = `10-chat-mensagem.html?matchId=${match.id}&petId=${match.petId}`;
     }
@@ -390,20 +948,12 @@ async function initHub() {
       if (prontData && Array.isArray(prontData.eventos)) {
         currentProntuario = prontData;
         atualizarBannerIntegridade(prontData.integridade);
-        renderTimeline(prontData.eventos);
-        renderPesoHistorico(prontData.eventos);
+        renderSaude(prontData);
       }
     } catch (_) {
-      renderFallbackTimeline();
+      document.getElementById('cuidadosLista').innerHTML = '<p class="vazio">Não foi possível carregar o prontuário. Verifique a conexão e tente de novo.</p>';
+      document.getElementById('timelineContainer').innerHTML = '<p class="vazio">Não foi possível carregar o prontuário.</p>';
     }
-
-    // Carrega Agenda
-    try {
-      const agendaData = await PatinhasAPI.getAgendaPet(resolvedPetId);
-      if (agendaData && Array.isArray(agendaData.agenda)) {
-        renderAgenda(agendaData.agenda);
-      }
-    } catch (_) {}
 
     // Carrega Marcos do Tutor
     try {
@@ -424,37 +974,6 @@ async function initHub() {
   } catch (err) {
     console.error(err);
   }
-}
-
-function renderTimeline(eventos) {
-  const container = document.getElementById('timelineContainer');
-  document.getElementById('totalEventosBadge').innerText = `${eventos.length} registros`;
-  if (!eventos.length) {
-    container.innerHTML = '<p style="text-align:center;color:var(--text-3);padding:16px;">Nenhum registro clínico ainda.</p>';
-    return;
-  }
-
-  const icons = {
-    resgate: 'siren', triagem: 'clipboard-list', vacina: 'syringe', vermifugo: 'pill',
-    castracao: 'scissors', cirurgia: 'hospital', peso: 'weight', consulta: 'stethoscope',
-    adocao: 'house', exame: 'microscope', microchip: 'id-card', observacao: 'notebook-pen'
-  };
-
-  container.innerHTML = eventos.map(e => `
-    <div class="timeline-item">
-      <div class="timeline-icon">${ic(icons[e.tipo] || 'paw-print')}</div>
-      <div style="flex:1;background:var(--surface-2);border-radius:12px;padding:12px 14px;border:1px solid var(--border);">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
-          <strong style="font-size:13px;color:var(--text-1);">${escapeHtml(e.titulo)}</strong>
-          <span style="font-size:10.5px;color:var(--text-3);font-family:monospace;">${e.ocorrido_em || ''}</span>
-        </div>
-        <p style="font-size:12px;color:var(--text-2);margin:0 0 6px;line-height:1.4;">${escapeHtml(e.descricao || '')}</p>
-        ${e.profissional ? `<div style="font-size:11px;color:var(--primary);font-weight:600;">${escapeHtml(e.profissional)} ${e.crmv ? '(' + escapeHtml(e.crmv) + ')' : ''} ${e.clinica ? '• ' + escapeHtml(e.clinica) : ''}</div>` : ''}
-        ${e.proxima_data ? `<div style="font-size:10.5px;color:#D97706;font-weight:700;margin-top:4px;">Próximo retorno/dose: ${escapeHtml(e.proxima_data)}</div>` : ''}
-        ${e.hash_sha256 ? `<div style="font-size:9.5px;color:#059669;font-family:monospace;margin-top:5px;">Selo ${escapeHtml(e.hash_sha256.slice(0, 12))}</div>` : ''}
-      </div>
-    </div>
-  `).join('');
 }
 
 function atualizarBannerIntegridade(integ) {
@@ -495,42 +1014,6 @@ async function auditarIntegridadeAgora() {
   }
 }
 
-function renderPesoHistorico(eventos) {
-  const pesoList = eventos.filter(e => e.tipo === 'peso' || (e.dados && e.dados.peso_kg));
-  const container = document.getElementById('pesoHistoricoList');
-  if (!pesoList.length) {
-    container.innerHTML = '<p style="text-align:center;color:var(--text-3);font-size:12px;padding:8px;">Nenhuma pesagem gravada.</p>';
-    return;
-  }
-  container.innerHTML = pesoList.map(e => {
-    const val = (e.dados && e.dados.peso_kg) || parseFloat(e.descricao) || '--';
-    return `
-      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface-2);padding:10px 14px;border-radius:10px;border:1px solid var(--border);">
-        <span class="num" style="font-weight:700;font-size:13px;color:var(--text-1);">${val} kg</span>
-        <span style="font-size:11px;color:var(--text-3);">${e.ocorrido_em || ''}</span>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderAgenda(itens) {
-  const container = document.getElementById('agendaContainer');
-  if (!itens.length) {
-    container.innerHTML = '<p style="text-align:center;color:var(--text-3);padding:16px;font-size:12px;">Tudo em dia! Nenhuma dose pendente.</p>';
-    return;
-  }
-  container.innerHTML = itens.map(i => `
-    <div style="display:flex;align-items:center;gap:12px;background:var(--surface-2);padding:12px 14px;border-radius:12px;margin-bottom:8px;border-left:4px solid var(--primary);border:1px solid var(--border);">
-      <div style="font-size:20px;color:var(--primary);display:flex;">${ic('calendar-check')}</div>
-      <div style="flex:1;">
-        <div style="font-weight:700;font-size:13px;color:var(--text-1);">${escapeHtml(i.titulo)}</div>
-        <div style="font-size:11px;color:#D97706;font-weight:700;">Data prevista: ${i.data_prevista}</div>
-        ${i.profissional ? `<div style="font-size:10.5px;color:var(--text-3);">${escapeHtml(i.profissional)}</div>` : ''}
-      </div>
-    </div>
-  `).join('');
-}
-
 function renderMarcos(marcos) {
   const container = document.getElementById('marcosContainer');
   if (!marcos.length) {
@@ -548,67 +1031,6 @@ function renderMarcos(marcos) {
       </div>
     </div>
   `).join('');
-}
-
-function renderFallbackTimeline() {
-  const container = document.getElementById('timelineContainer');
-  container.innerHTML = `
-    <div class="timeline-item">
-      <div class="timeline-icon">${ic('siren')}</div>
-      <div style="flex:1;background:var(--surface-2);border-radius:12px;padding:12px;border:1px solid var(--border);">
-        <strong style="font-size:13px;">Resgate e acolhimento</strong>
-        <p style="font-size:12px;color:var(--text-2);margin:4px 0 0;">Animal acolhido e examinado com triagem clínica completa em Natal/RN.</p>
-      </div>
-    </div>
-    <div class="timeline-item">
-      <div class="timeline-icon">${ic('syringe')}</div>
-      <div style="flex:1;background:var(--surface-2);border-radius:12px;padding:12px;border:1px solid var(--border);">
-        <strong style="font-size:13px;">Vacinação e castração</strong>
-        <p style="font-size:12px;color:var(--text-2);margin:4px 0 0;">Protocolo de imunização e cirurgia de castração preventiva realizadas.</p>
-      </div>
-    </div>
-    <div class="timeline-item">
-      <div class="timeline-icon">${ic('house')}</div>
-      <div style="flex:1;background:var(--surface-2);border-radius:12px;padding:12px;border:1px solid var(--border);">
-        <strong style="font-size:13px;">Adoção Responsável</strong>
-        <p style="font-size:12px;color:var(--text-2);margin:4px 0 0;">Termo assinado digitalmente e início da tutela responsável.</p>
-      </div>
-    </div>
-  `;
-}
-
-async function salvarRegistroAcompanhamento() {
-  const tipo = document.getElementById('modal-tipo').value;
-  const peso = document.getElementById('modal-peso').value;
-  const vacina = document.getElementById('modal-vacina-nome').value;
-  const vet = document.getElementById('modal-vet').value;
-  const proxima = document.getElementById('modal-proxima').value;
-  const obs = document.getElementById('modal-obs').value;
-
-  const btn = document.getElementById('btnSalvarAcomp');
-  btn.disabled = true;
-  btn.innerText = 'Gravando...';
-
-  const petIdToUse = currentPetData ? currentPetData.id : petId;
-
-  try {
-    await PatinhasAPI.registrarAcompanhamento(petIdToUse, {
-      tipo,
-      peso_kg: peso ? parseFloat(peso) : null,
-      vacina_nome: vacina,
-      veterinario: vet,
-      proxima_dose: proxima,
-      observacao: obs
-    });
-    showApiToast('success', 'Registro salvo no prontuário.', 3000);
-    fecharModalAcompanhamento();
-    initHub();
-  } catch (err) {
-    showApiToast('error', 'Não foi possível salvar: ' + (err.message || 'tente novamente.'), 4000);
-  } finally {
-    btn.disabled = false;
-    btn.innerText = 'Salvar no prontuário';
-  }
 }
 
 function copiarIndicacao() {
