@@ -516,7 +516,7 @@ function formatMatchRow(row) {
     ongName: petRow ? petRow.ong_nome : 'ONG Patinhas',
     userName: adopterRow ? adopterRow.nome : 'Adotante',
     userId: row.adotante_id,
-    userAvatar: adopterRow && adopterRow.avatar_url ? adopterRow.avatar_url : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
+    userAvatar: adopterRow && adopterRow.avatar_url ? adopterRow.avatar_url : null,
     date: row.data_match,
     termoEnviado: Boolean(row.termo_enviado),
     termoEnviadoAt: row.termo_enviado_em,
@@ -560,7 +560,8 @@ app.post('/api/auth/register', (req, res) => {
     }
 
     const senhaHash = hashPassword(senha);
-    const defaultAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80';
+    // Sem foto enviada, o app mostra as iniciais do nome (não usa foto de banco de imagens)
+    const defaultAvatar = null;
 
     const result = db.prepare(`
       INSERT INTO usuarios (nome, cpf, telefone, email, senha_hash, perfil, avatar_url)

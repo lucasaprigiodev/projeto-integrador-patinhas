@@ -139,6 +139,18 @@ function getAuthUser() {
   }
 }
 
+// Avatar do usuário: a foto cadastrada ou, sem foto, um círculo com as iniciais do nome
+function avatarDoUsuario(usuario) {
+  const url = usuario && usuario.avatar_url;
+  if (url && /^https?:|^data:image\//.test(url)) return url;
+  const nome = String((usuario && usuario.nome) || '').trim();
+  const partes = nome.split(/\s+/).filter(Boolean);
+  const iniciais = ((partes[0] || '?')[0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#FFE3E4"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Figtree, Arial, sans-serif" font-size="40" font-weight="700" fill="#E04448">${iniciais.replace(/[<&>"]/g, '')}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+if (typeof window !== 'undefined') window.avatarDoUsuario = avatarDoUsuario;
+
 function setAuthSession(token, usuario) {
   try {
     if (token) localStorage.setItem('patinhas_jwt_token', token);

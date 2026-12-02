@@ -36,27 +36,23 @@
 
     <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:10px;">PORTE</h3>
     <div style="display:flex;gap:8px;margin-bottom:24px;" id="porte">
-      <button onclick="toggleChip(this)" class="chip chip-primary" data-active="true" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Pequeno</button>
-      <button onclick="toggleChip(this)" class="chip chip-primary" data-active="true" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Médio</button>
-      <button onclick="toggleChip(this)" class="chip chip-primary" data-active="true" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Grande</button>
+      <button onclick="toggleChip(this)" class="chip chip-primary" data-val="Pequeno" data-active="true" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Pequeno</button>
+      <button onclick="toggleChip(this)" class="chip chip-primary" data-val="Médio" data-active="true" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Médio</button>
+      <button onclick="toggleChip(this)" class="chip chip-primary" data-val="Grande" data-active="true" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Grande</button>
     </div>
 
-    <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:10px;">DISTÂNCIA MÁXIMA EM NATAL/RN: <span id="distLabel" style="color:var(--primary);">15km</span></h3>
-    <input type="range" min="1" max="50" value="15" oninput="document.getElementById('distLabel').textContent=this.value+'km'" style="width:100%;accent-color:var(--primary);margin-bottom:24px;height:6px;">
+    <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:10px;">DISTÂNCIA MÁXIMA: <span id="distLabel" style="color:var(--primary);">qualquer</span></h3>
+    <input id="distMax" type="range" min="1" max="20" value="20" oninput="atualizarDistLabel()" style="width:100%;accent-color:var(--primary);margin-bottom:24px;height:6px;">
 
-    <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:12px;">SAÚDE E COMPORTAMENTO</h3>
+    <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:12px;">SAÚDE</h3>
     <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
       <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;">
         <span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-3);display:flex;font-size:18px;"><i data-ic="syringe"></i></span>Apenas vacinados e vermifugados</span>
-        <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--primary);">
+        <input id="fVacinado" type="checkbox" style="width:20px;height:20px;accent-color:var(--primary);">
       </label>
       <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;">
         <span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-3);display:flex;font-size:18px;"><i data-ic="scissors"></i></span>Apenas castrados</span>
-        <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--primary);">
-      </label>
-      <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;">
-        <span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-3);display:flex;font-size:18px;"><i data-ic="baby"></i></span>Dócil com crianças e outros pets</span>
-        <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--primary);">
+        <input id="fCastrado" type="checkbox" style="width:20px;height:20px;accent-color:var(--primary);">
       </label>
     </div>
 
@@ -65,35 +61,71 @@
 </div>
 
 <script>
+// Preferências de busca salvas no aparelho e aplicadas na tela Descobrir
 let chosenFilter = localStorage.getItem('patinhas_quick_filter') || 'todos';
+if (chosenFilter === 'Pequeno') chosenFilter = 'todos';
+let prefs = {};
+try { prefs = JSON.parse(localStorage.getItem('patinhas_filtros') || '{}') || {}; } catch (_) { prefs = {}; }
+
+function pintarChip(btn, ativo) {
+  btn.className = ativo ? 'chip chip-primary' : 'chip';
+  btn.style.background = ativo ? '' : 'var(--surface-2)';
+}
 
 function selecionarFiltroRapido(val, btn) {
   chosenFilter = val;
-  document.querySelectorAll('#especie button').forEach(b => {
-    const isSel = b === btn;
-    b.className = isSel ? 'chip chip-primary' : 'chip';
-    b.style.background = isSel ? '' : 'var(--surface-2)';
-  });
+  document.querySelectorAll('#especie button').forEach(b => pintarChip(b, b === btn));
 }
 
 function toggleChip(btn) {
+  const ativos = document.querySelectorAll('#porte button[data-active="true"]').length;
   const isAct = btn.dataset.active === 'true';
+  if (isAct && ativos === 1) return; // pelo menos um porte fica marcado
   btn.dataset.active = isAct ? 'false' : 'true';
-  btn.className = !isAct ? 'chip chip-primary' : 'chip';
-  btn.style.background = !isAct ? '' : 'var(--surface-2)';
+  pintarChip(btn, !isAct);
+}
+
+function atualizarDistLabel() {
+  const v = Number(document.getElementById('distMax').value);
+  document.getElementById('distLabel').textContent = v >= 20 ? 'qualquer' : `até ${v} km`;
+}
+
+function carregarTela() {
+  document.querySelectorAll('#especie button').forEach(b => pintarChip(b, b.dataset.val === chosenFilter));
+  const portes = Array.isArray(prefs.portes) && prefs.portes.length ? prefs.portes : ['Pequeno', 'Médio', 'Grande'];
+  document.querySelectorAll('#porte button').forEach(b => {
+    const ativo = portes.includes(b.dataset.val);
+    b.dataset.active = ativo ? 'true' : 'false';
+    pintarChip(b, ativo);
+  });
+  document.getElementById('distMax').value = prefs.distMax || 20;
+  document.getElementById('fVacinado').checked = Boolean(prefs.vacinado);
+  document.getElementById('fCastrado').checked = Boolean(prefs.castrado);
+  atualizarDistLabel();
 }
 
 function limpar() {
   chosenFilter = 'todos';
+  prefs = {};
   localStorage.removeItem('patinhas_quick_filter');
-  localStorage.removeItem('swipedPetIds');
-  window.location.href = '05-home-swipe.html';
+  localStorage.removeItem('patinhas_filtros');
+  carregarTela();
 }
 
 function aplicarFiltros() {
+  const portes = [...document.querySelectorAll('#porte button[data-active="true"]')].map(b => b.dataset.val);
+  const distMax = Number(document.getElementById('distMax').value);
   localStorage.setItem('patinhas_quick_filter', chosenFilter);
+  localStorage.setItem('patinhas_filtros', JSON.stringify({
+    portes: portes.length === 3 ? [] : portes,
+    distMax: distMax >= 20 ? null : distMax,
+    vacinado: document.getElementById('fVacinado').checked,
+    castrado: document.getElementById('fCastrado').checked
+  }));
   window.location.href = '05-home-swipe.html';
 }
+
+carregarTela();
 </script>
 </body>
 </html>

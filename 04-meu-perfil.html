@@ -21,13 +21,12 @@
   <!-- Hero com dados dinâmicos do usuário logado -->
   <div style="background:linear-gradient(135deg,var(--primary),#D9480F);padding:20px 24px 36px;text-align:center;">
     <div style="position:relative;display:inline-block;">
-      <img id="profileAvatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80" class="avatar" style="width:78px;height:78px;border:3px solid white;border-radius:50%;object-fit:cover;">
-      <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;background:#10B981;color:white;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:13px;"><i data-ic="check" style="stroke-width:3"></i></div>
+      <img id="profileAvatar" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" class="avatar" style="width:78px;height:78px;border:3px solid white;border-radius:50%;object-fit:cover;">
     </div>
-    <h2 id="profileName" style="color:white;font-size:20px;font-weight:800;margin-top:8px;">Lucas Aprígio</h2>
-    <p id="profileRole" style="color:rgba(255,255,255,0.85);font-size:12.5px;">Tutor verificado · Natal, RN</p>
+    <h2 id="profileName" style="color:white;font-size:20px;font-weight:800;margin-top:8px;">&nbsp;</h2>
+    <p id="profileRole" style="color:rgba(255,255,255,0.85);font-size:12.5px;">&nbsp;</p>
     <div style="display:flex;justify-content:center;gap:28px;margin-top:14px;">
-      <div style="text-align:center;"><span id="countMatches" style="color:white;font-size:18px;font-weight:900;">-</span><br><span style="color:rgba(255,255,255,0.75);font-size:11px;">Matches</span></div>
+      <div style="text-align:center;"><span id="countMatches" style="color:white;font-size:18px;font-weight:900;">-</span><br><span id="labelMatches" style="color:rgba(255,255,255,0.75);font-size:11px;">Pedidos</span></div>
       <div style="width:1px;background:rgba(255,255,255,0.25);"></div>
       <div style="text-align:center;"><span id="countTermos" style="color:white;font-size:18px;font-weight:900;">-</span><br><span style="color:rgba(255,255,255,0.75);font-size:11px;">Termos</span></div>
       <div style="width:1px;background:rgba(255,255,255,0.25);"></div>
@@ -37,7 +36,7 @@
 
   <div class="scroll-content" style="padding:20px;background:var(--surface);border-radius:24px 24px 0 0;margin-top:-18px;position:relative;">
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
-      <a href="14-meus-anuncios.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
+      <a id="linkSolicitacoes" href="14-meus-anuncios.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
         <div style="width:40px;height:40px;background:rgba(255,107,53,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--primary);"><i data-ic="clipboard-list"></i></div>
         <div style="flex:1;">
           <div style="font-weight:700;font-size:14.5px;">Minhas solicitações de adoção</div>
@@ -45,7 +44,7 @@
         </div>
         <span style="color:var(--text-3);font-size:18px;display:flex;"><i data-ic="chevron-right"></i></span>
       </a>
-      <a href="12-acompanhamento.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
+      <a id="linkRgPet" href="16-meus-pets.html" style="text-decoration:none;color:inherit;display:none;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
         <div style="width:40px;height:40px;background:rgba(16,185,129,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#059669;"><i data-ic="id-card"></i></div>
         <div style="flex:1;">
           <div style="font-weight:700;font-size:14.5px;">RG Pet e saúde</div>
@@ -90,13 +89,23 @@ async function initProfile() {
   if (linkOng) {
     linkOng.style.display = isInstitutional ? 'flex' : 'none';
   }
+  // "Minhas solicitações" é do adotante; a ONG acompanha os pedidos pelo painel
+  if (isInstitutional) document.getElementById('linkSolicitacoes').style.display = 'none';
 
-  const uName = (user && user.nome) || localStorage.getItem('userName') || 'Lucas Aprígio';
+  // RG Pet só aparece para quem já tem pet adotado
+  const linkRg = document.getElementById('linkRgPet');
+  if (linkRg && !isInstitutional && window.PatinhasAPI) {
+    linkRg.style.display = PatinhasAPI.isTutorCached() ? 'flex' : 'none';
+    PatinhasAPI.refreshTutorStatus().then(({ tutor }) => { linkRg.style.display = tutor ? 'flex' : 'none'; });
+  }
+
+  const uName = (user && user.nome) || localStorage.getItem('userName') || '';
   document.getElementById('profileName').innerText = uName;
   if (user && user.email) {
-    const badgeRole = user.perfil === 'ong' ? 'ONG Parceira' : (user.perfil === 'protetor' ? 'Protetor verificado' : 'Tutor verificado');
-    document.getElementById('profileRole').innerText = `${badgeRole} • ${user.email}`;
+    const papel = user.perfil === 'ong' ? 'ONG parceira' : (user.perfil === 'admin' ? 'Administrador' : (user.perfil === 'protetor' ? 'Protetor' : (PatinhasAPI.isTutorCached() ? 'Tutor' : 'Adotante')));
+    document.getElementById('profileRole').innerText = `${papel} · ${user.email}`;
   }
+  document.getElementById('profileAvatar').src = avatarDoUsuario(user || { nome: uName });
 
   try {
     const db = await loadDb();
