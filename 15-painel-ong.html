@@ -166,7 +166,7 @@ async function loadDashboard() {
           badge = '<span class="chip" style="background:#EDE9FE;color:#5B21B6;font-size:10.5px;font-weight:700;">Termo enviado</span>';
           statusHint = `
             <div style="background:#FAF5FF;border:1px solid #D8B4FE;color:#6B21A8;padding:7px 10px;border-radius:10px;font-size:11.5px;font-weight:600;margin-bottom:10px;">
-              Termo enviado no chat. Aguardando a assinatura do adotante.
+              Termo enviado no chat${tempoDesde(m.termo_enviado_em) ? ' ' + tempoDesde(m.termo_enviado_em) : ''}. Aguardando a assinatura de <b>${escapeHtml(m.userName || 'adotante')}</b>.
             </div>`;
         }
 
@@ -183,9 +183,9 @@ async function loadDashboard() {
             ${statusHint}
             ${resumoQuestionario(m.questionario)}
             <div style="display:flex;gap:6px;">
-              <button class="btn btn-outline" onclick="enviarTermo('${m.id}')" ${m.status !== 'pendente' ? 'disabled' : ''} title="${m.status !== 'pendente' ? 'O termo já foi enviado' : 'Enviar o termo para o adotante'}" style="padding:9px 8px;font-size:11.5px;flex:1.15;background:#FAF5FF;border-color:#D8B4FE;color:#6B21A8;font-weight:700;${m.status !== 'pendente' ? 'opacity:0.5;cursor:not-allowed;' : ''}">
-                ${isSent || isSigned ? 'Termo enviado' : 'Enviar termo'}
-              </button>
+              ${isSent && !isSigned
+                ? `<button class="btn btn-outline" onclick="lembrarAdotante('${m.id}')" title="Mandar um lembrete no chat" style="padding:9px 8px;font-size:11.5px;flex:1.15;background:#FAF5FF;border-color:#D8B4FE;color:#6B21A8;font-weight:700;">${ic('bell')} Lembrar</button>`
+                : `<button class="btn btn-outline" onclick="enviarTermo('${m.id}')" ${m.status !== 'pendente' ? 'disabled' : ''} style="padding:9px 8px;font-size:11.5px;flex:1.15;background:#FAF5FF;border-color:#D8B4FE;color:#6B21A8;font-weight:700;${m.status !== 'pendente' ? 'opacity:0.5;cursor:not-allowed;' : ''}">${isSigned ? 'Termo assinado' : 'Enviar termo'}</button>`}
               <button class="btn btn-primary" onclick="setStatus('${m.id}', 'aprovado')" ${isSigned ? '' : 'disabled'} title="${isSigned ? 'Aprovar a adoção' : 'Aguardando a assinatura do termo pelo adotante'}" style="padding:9px 8px;font-size:11.5px;flex:1;background:${isSigned ? '#059669' : 'var(--primary)'};border:none;${isSigned ? '' : 'opacity:0.5;cursor:not-allowed;'}">
                 Aprovar
               </button>
@@ -252,6 +252,33 @@ async function enviarTermo(matchId) {
     showApiToast('success', `Termo enviado para ${nome} no chat!`);
   } catch (e) {
     showApiToast('error', e.message || 'Não foi possível enviar o termo.');
+  }
+}
+
+// Tempo relativo a partir das datas da API ("há 2 dias")
+function tempoDesde(v) {
+  if (!v) return '';
+  const s = String(v);
+  const d = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? new Date(s.replace(' ', 'T') + 'Z') : new Date(s);
+  if (isNaN(d.getTime())) return '';
+  const min = Math.round((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const dias = Math.round(h / 24);
+  return dias === 1 ? 'ontem' : `há ${dias} dias`;
+}
+
+// Lembrete de assinatura enviado como mensagem no chat do processo
+async function lembrarAdotante(matchId) {
+  const m = ((appDb && appDb.matches) || []).find(x => String(x.id) === String(matchId));
+  if (!m) return;
+  try {
+    await PatinhasAPI.enviarMensagem(matchId, `Olá, ${m.userName || ''}! Passando para lembrar que o Termo de Adoção do(a) ${m.petName} está aqui no chat esperando a sua assinatura. Qualquer dúvida, é só falar com a gente.`);
+    showApiToast('success', `Lembrete enviado para ${m.userName || 'o adotante'}.`);
+  } catch (e) {
+    showApiToast('error', e.message || 'Não foi possível enviar o lembrete.');
   }
 }
 

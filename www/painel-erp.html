@@ -151,26 +151,92 @@
 
             <!-- TAB: DASHBOARD -->
             <div id="tab-dashboard" class="tab-content active max-w-6xl mx-auto">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-4"><i data-ic="dog"></i></div>
-                        <p class="text-sm text-slate-500 font-medium">Animais Disponíveis</p>
-                        <p class="text-3xl font-extrabold text-slate-800" id="stat-pets">-</p>
+                <!-- KPIs -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-sm text-slate-500 font-medium">Disponíveis</p>
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-ic="dog"></i></div>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-800 num" id="stat-pets">-</p>
+                        <p class="text-xs text-slate-400 mt-1" id="stat-pets-sub">&nbsp;</p>
                     </div>
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center text-xl mb-4"><i data-ic="hourglass"></i></div>
-                        <p class="text-sm text-slate-500 font-medium">Adoções em Análise</p>
-                        <p class="text-3xl font-extrabold text-slate-800" id="stat-cand">-</p>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-sm text-slate-500 font-medium">Pedidos em andamento</p>
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-ic="hourglass"></i></div>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-800 num" id="stat-cand">-</p>
+                        <p class="text-xs text-slate-400 mt-1" id="stat-cand-sub">&nbsp;</p>
                     </div>
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xl mb-4"><i data-ic="party-popper"></i></div>
-                        <p class="text-sm text-slate-500 font-medium">Animais Adotados</p>
-                        <p class="text-3xl font-extrabold text-slate-800" id="stat-adop">-</p>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-sm text-slate-500 font-medium">Adoções concluídas</p>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-ic="heart-handshake"></i></div>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-800 num" id="stat-adop">-</p>
+                        <p class="text-xs text-slate-400 mt-1" id="stat-adop-sub">&nbsp;</p>
                     </div>
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xl mb-4"><i data-ic="users"></i></div>
-                        <p class="text-sm text-slate-500 font-medium">Usuários Registrados</p>
-                        <p class="text-3xl font-extrabold text-slate-800" id="stat-users">-</p>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-sm text-slate-500 font-medium">Tempo médio de resposta</p>
+                            <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-ic="clock"></i></div>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-800 num" id="stat-tempo">-</p>
+                        <p class="text-xs text-slate-400 mt-1" id="stat-tempo-sub">do pedido ao envio do termo</p>
+                    </div>
+                </div>
+
+                <!-- Ações pendentes + Funil -->
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 lg:col-span-3 flex flex-col">
+                        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-800">Precisa da sua ação</h2>
+                                <p class="text-xs text-slate-400">Pedidos parados esperando a ONG ou o adotante</p>
+                            </div>
+                            <span id="acoes-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 num">0</span>
+                        </div>
+                        <div id="acoes-list" class="divide-y divide-slate-100 flex-1">
+                            <p class="text-center py-8 text-sm text-slate-400">Carregando...</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+                        <div class="px-6 py-5 border-b border-slate-100">
+                            <h2 class="text-lg font-bold text-slate-800">Funil de adoção</h2>
+                            <p class="text-xs text-slate-400">Quantos pedidos chegaram a cada etapa</p>
+                        </div>
+                        <div id="funil" class="p-6 space-y-4"></div>
+                        <div class="px-6 pb-6 grid grid-cols-2 gap-3">
+                            <div class="rounded-xl bg-emerald-50 p-3">
+                                <p class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Conversão</p>
+                                <p class="text-xl font-extrabold text-emerald-800 num" id="funil-conv">-</p>
+                            </div>
+                            <div class="rounded-xl bg-red-50 p-3">
+                                <p class="text-[11px] font-bold text-red-700 uppercase tracking-wide">Recusados</p>
+                                <p class="text-xl font-extrabold text-red-800 num" id="funil-rej">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catálogo -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold text-slate-800">Animais por situação</h2>
+                            <span class="text-xs text-slate-400 num" id="cat-total"></span>
+                        </div>
+                        <div id="cat-status-bar" class="flex h-3 rounded-full overflow-hidden bg-slate-100 mb-4"></div>
+                        <div id="cat-status-legend" class="grid grid-cols-2 gap-2 text-sm"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold text-slate-800">Esperando há mais tempo</h2>
+                            <span class="text-xs text-slate-400">disponíveis sem nenhum pedido</span>
+                        </div>
+                        <div id="cat-esperando" class="space-y-3"></div>
                     </div>
                 </div>
 
@@ -406,7 +472,7 @@
         </div>
 
         <!-- MODAL: ENVIAR TERMO DE ADOÇÃO -->
-        <div id="termo-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden backdrop-blur-sm p-4">
+        <div id="termo-modal" class="fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center hidden backdrop-blur-sm p-4">
             <div class="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl">
                 <div class="flex items-center gap-3 mb-4">
                     <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl font-bold"><i data-ic="file-text"></i></div>
@@ -468,6 +534,8 @@
                         <i data-ic="file-text"></i> Enviar Termo
                     </button>
                 </div>
+
+                <div id="chat-termo-timeline" class="px-4 pt-3 pb-2 bg-purple-50/60 border-b border-purple-100 hidden"></div>
 
                 <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50"></div>
 
@@ -637,6 +705,14 @@ function getStatusBadge(status) {
     return '<span class="px-3 py-1 bg-yellow-100 text-yellow-700 font-bold rounded-full text-xs"><i data-ic="hourglass"></i> Pendente</span>';
 }
 
+function subStatus(m) {
+    let t = '';
+    if (m.status === 'pendente') t = tempoDesde(dataPedido(m)) && 'pedido ' + tempoDesde(dataPedido(m));
+    else if (m.status === 'termo_enviado') t = 'aguardando o adotante' + (m.termo_enviado_em ? ' · enviado ' + tempoDesde(m.termo_enviado_em) : '');
+    else if (m.status === 'termo_assinado') t = 'pronto para aprovar' + (m.termo_assinado_em ? ' · assinado ' + tempoDesde(m.termo_assinado_em) : '');
+    return t ? `<div class="text-[11px] text-slate-400 mt-1.5 whitespace-nowrap">${escapeHtml(t)}</div>` : '';
+}
+
 function getPetStatusPill(status) {
     if (status === 'adotado') return '<span class="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-md">Adotado</span>';
     if (status === 'em_processo') return '<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-1 rounded-md">Em Processo</span>';
@@ -706,24 +782,231 @@ async function fetchDashboard(showManualFeedback = false) {
     }
 }
 
+// ============================================================================
+// DATAS E MÉTRICAS DO DASHBOARD (calculadas a partir dos dados reais da API)
+// ============================================================================
+function parseDataApi(v) {
+    if (!v) return null;
+    const s = String(v);
+    let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    // "YYYY-MM-DD HH:MM:SS" do SQLite está em UTC
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) return new Date(s.replace(' ', 'T') + 'Z');
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function formatDuracao(ms) {
+    if (ms == null || isNaN(ms)) return '-';
+    const min = Math.max(0, Math.round(ms / 60000));
+    if (min < 60) return min <= 1 ? 'menos de 1 h' : `${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `${h} h`;
+    const d = Math.round(h / 24);
+    return d === 1 ? '1 dia' : `${d} dias`;
+}
+
+function tempoDesde(v) {
+    const d = parseDataApi(v);
+    if (!d) return '';
+    const ms = Date.now() - d.getTime();
+    const min = Math.round(ms / 60000);
+    if (min < 1) return 'agora';
+    if (min < 60) return `há ${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `há ${h} h`;
+    const dias = Math.round(h / 24);
+    return dias === 1 ? 'ontem' : `há ${dias} dias`;
+}
+
+function diasDesde(v) {
+    const d = parseDataApi(v);
+    return d ? (Date.now() - d.getTime()) / 86400000 : 0;
+}
+
+function dataPedido(m) { return m.criado_em || m.data_match || m.date; }
+function foiEnviado(m) { return Boolean(m.termo_enviado || m.termoEnviado) || ['termo_enviado', 'termo_assinado', 'aprovado'].includes(m.status); }
+function foiAssinado(m) { return Boolean(m.termo_assinado || m.termoAssinado) || ['termo_assinado', 'aprovado'].includes(m.status); }
+
+const DIAS_TERMO_PARADO = 3;
+
+function renderAcoes() {
+    const itens = [];
+    appData.matches.forEach(m => {
+        const nome = escapeHtml(getMatchUserName(m));
+        const pet = escapeHtml(getMatchPetName(m));
+        const img = escapeHtml(getMatchPetImg(m));
+        if (m.status === 'termo_assinado') {
+            itens.push({ prio: 0, quando: m.termo_assinado_em, html: `
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aprovar</span>
+                <span class="flex-1 min-w-0 text-sm text-slate-700"><b>${nome}</b> assinou o termo de <b>${pet}</b> <span class="text-slate-400">· ${tempoDesde(m.termo_assinado_em)}</span></span>
+                <button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Aprovar adoção</button>`, img });
+        } else if (m.status === 'pendente') {
+            itens.push({ prio: 1, quando: dataPedido(m), html: `
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Novo pedido</span>
+                <span class="flex-1 min-w-0 text-sm text-slate-700"><b>${nome}</b> quer adotar <b>${pet}</b> <span class="text-slate-400">· ${tempoDesde(dataPedido(m))}</span></span>
+                <button onclick="abrirTermoModal(${Number(m.id)})" class="shrink-0 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Enviar termo</button>`, img });
+        } else if (m.status === 'termo_enviado' && diasDesde(m.termo_enviado_em) >= DIAS_TERMO_PARADO) {
+            itens.push({ prio: 2, quando: m.termo_enviado_em, html: `
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">Parado</span>
+                <span class="flex-1 min-w-0 text-sm text-slate-700"><b>${nome}</b> não assinou o termo de <b>${pet}</b> <span class="text-slate-400">· enviado ${tempoDesde(m.termo_enviado_em)}</span></span>
+                <button onclick="lembrarAdotante(${Number(m.id)})" class="shrink-0 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">Lembrar adotante</button>`, img });
+        }
+    });
+    itens.sort((a, b) => a.prio - b.prio || ((parseDataApi(a.quando) || 0) - (parseDataApi(b.quando) || 0)));
+
+    document.getElementById('acoes-count').innerText = itens.length;
+    const el = document.getElementById('acoes-list');
+    if (itens.length === 0) {
+        el.innerHTML = `<div class="text-center py-10 px-6">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto mb-3">${ic('circle-check')}</div>
+            <p class="text-sm font-bold text-slate-700">Tudo em dia</p>
+            <p class="text-xs text-slate-400 mt-1">Nenhum pedido esperando por você agora.</p>
+        </div>`;
+        return;
+    }
+    el.innerHTML = itens.slice(0, 6).map(i => `
+        <div class="flex items-center gap-3 px-6 py-3.5">
+            <img src="${i.img}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80'" class="w-9 h-9 rounded-lg object-cover shrink-0">
+            ${i.html}
+        </div>`).join('') + (itens.length > 6 ? `<button onclick="switchTab('adocoes')" class="w-full text-center text-xs font-bold brand-color py-3 hover:underline">Ver mais ${itens.length - 6}</button>` : '');
+}
+
+function renderFunil() {
+    const ms = appData.matches;
+    const total = ms.length;
+    const etapas = [
+        { label: 'Pedidos recebidos', n: total, cor: 'bg-slate-400' },
+        { label: 'Termo enviado', n: ms.filter(foiEnviado).length, cor: 'bg-purple-500' },
+        { label: 'Termo assinado', n: ms.filter(foiAssinado).length, cor: 'bg-indigo-500' },
+        { label: 'Adoção aprovada', n: ms.filter(m => m.status === 'aprovado').length, cor: 'bg-emerald-500' }
+    ];
+    document.getElementById('funil').innerHTML = etapas.map(e => {
+        const pct = total ? Math.round(e.n / total * 100) : 0;
+        return `<div>
+            <div class="flex justify-between text-xs mb-1.5"><span class="font-semibold text-slate-600">${e.label}</span><span class="font-bold text-slate-800 num">${e.n}</span></div>
+            <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${e.cor} rounded-full transition-all" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join('');
+    const finalizados = ms.filter(m => m.status === 'aprovado' || m.status === 'rejeitado').length;
+    const aprovados = etapas[3].n;
+    document.getElementById('funil-conv').innerText = finalizados ? `${Math.round(aprovados / finalizados * 100)}%` : '-';
+    document.getElementById('funil-rej').innerText = ms.filter(m => m.status === 'rejeitado').length;
+}
+
+function renderCatalogoResumo() {
+    const pets = meusPets();
+    const grupos = [
+        { k: 'disponivel', label: 'Disponíveis', cor: 'bg-emerald-500' },
+        { k: 'em_processo', label: 'Em processo', cor: 'bg-amber-500' },
+        { k: 'em_tratamento', label: 'Em tratamento', cor: 'bg-blue-500' },
+        { k: 'resgatado', label: 'Resgatados', cor: 'bg-orange-500' },
+        { k: 'adotado', label: 'Adotados', cor: 'bg-slate-700' }
+    ].map(g => ({ ...g, n: pets.filter(p => (p.status || 'disponivel') === g.k).length }));
+    const total = pets.length;
+    document.getElementById('cat-total').innerText = `${total} ${total === 1 ? 'animal' : 'animais'}`;
+    document.getElementById('cat-status-bar').innerHTML = total
+        ? grupos.filter(g => g.n).map(g => `<div class="${g.cor}" style="width:${g.n / total * 100}%" title="${g.label}: ${g.n}"></div>`).join('')
+        : '';
+    const especies = {};
+    pets.forEach(p => { const e = p.especie || p.species || 'Outro'; especies[e] = (especies[e] || 0) + 1; });
+    document.getElementById('cat-status-legend').innerHTML = grupos.filter(g => g.n).map(g => `
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${g.cor}"></span><span class="text-slate-600 flex-1">${g.label}</span><span class="font-bold text-slate-800 num">${g.n}</span></div>`).join('')
+        + `<div class="col-span-2 pt-3 mt-1 border-t border-slate-100 text-xs text-slate-500">${Object.entries(especies).map(([e, n]) => `${escapeHtml(e)}: <b class="text-slate-700 num">${n}</b>`).join(' · ')}</div>`;
+
+    // Disponíveis sem nenhum pedido, do cadastro mais antigo para o mais novo
+    const comPedido = new Set(appData.matches.map(m => String(getMatchPetId(m))));
+    const esperando = pets
+        .filter(p => p.status === 'disponivel' && !comPedido.has(String(p.id)))
+        .sort((a, b) => (parseDataApi(a.criado_em) || 0) - (parseDataApi(b.criado_em) || 0))
+        .slice(0, 4);
+    const el = document.getElementById('cat-esperando');
+    el.innerHTML = esperando.length === 0
+        ? '<p class="text-sm text-slate-400 py-6 text-center">Todos os animais disponíveis já receberam pedidos.</p>'
+        : esperando.map(p => `
+            <div class="flex items-center gap-3">
+                <img src="${escapeHtml(p.foto_url || p.img || '')}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80'" class="w-10 h-10 rounded-lg object-cover shrink-0">
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(p.nome || p.name || 'Pet')}</p>
+                    <p class="text-xs text-slate-400 truncate">${escapeHtml(p.raca || p.breed || 'SRD')} · ${escapeHtml(p.idade || p.age || '-')}</p>
+                </div>
+                <span class="text-xs text-slate-500 shrink-0">${p.criado_em ? 'no app ' + tempoDesde(p.criado_em) : ''}</span>
+            </div>`).join('');
+}
+
+async function lembrarAdotante(matchId) {
+    const m = appData.matches.find(x => String(x.id) === String(matchId));
+    if (!m) return;
+    const texto = `Olá, ${getMatchUserName(m)}! Passando para lembrar que o Termo de Adoção do(a) ${getMatchPetName(m)} está aqui no chat esperando a sua assinatura. Qualquer dúvida, é só falar com a gente.`;
+    try {
+        await PatinhasAPI.enviarMensagem(matchId, texto);
+        showToast(`Lembrete enviado para <strong>${escapeHtml(getMatchUserName(m))}</strong>.`);
+        if (currentMatchId && String(currentMatchId) === String(matchId)) await loadChat();
+    } catch (err) {
+        showToast(escapeHtml((err && err.message) || 'Erro ao enviar lembrete.'), true);
+    }
+}
+
+// Linha do tempo do processo (pedido → termo enviado → assinado → aprovado)
+function linhaDoTempo(m) {
+    if (!m) return '';
+    if (m.status === 'rejeitado') return '';
+    const passos = [
+        { label: 'Pedido', feito: true, quando: dataPedido(m) },
+        { label: 'Termo enviado', feito: foiEnviado(m), quando: m.termo_enviado_em },
+        { label: 'Assinado', feito: foiAssinado(m), quando: m.termo_assinado_em },
+        { label: 'Aprovado', feito: m.status === 'aprovado', quando: null }
+    ];
+    const atual = passos.findIndex(p => !p.feito);
+    return `<div class="flex items-start">${passos.map((p, i) => `
+        <div class="flex-1 flex flex-col items-center text-center relative">
+            ${i > 0 ? `<div class="absolute top-[9px] right-1/2 w-full h-0.5 ${p.feito ? 'bg-purple-500' : 'bg-purple-200'}"></div>` : ''}
+            <div class="relative w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${p.feito ? 'bg-purple-600 text-white' : i === atual ? 'bg-white border-2 border-purple-500' : 'bg-white border-2 border-purple-200'}">${p.feito ? ic('check') : ''}</div>
+            <span class="mt-1 text-[10.5px] font-bold ${p.feito || i === atual ? 'text-purple-900' : 'text-purple-300'}">${p.label}</span>
+            <span class="text-[10px] text-purple-500 h-3.5">${p.feito && p.quando ? tempoDesde(p.quando) : ''}</span>
+        </div>`).join('')}</div>`;
+}
+
+// Métricas consideram só os animais da ONG logada (o Admin vê todos)
+function meusPets() {
+    const u = getAuthUser();
+    if (!u || u.perfil === 'admin') return appData.pets;
+    return appData.pets.filter(p => String(p.ong_id) === String(u.id));
+}
+
 function renderStats() {
-    const pets = appData.pets;
+    const pets = meusPets();
     const matches = appData.matches;
-    const users = appData.users;
 
     const disponiveis = pets.filter(p => p.status === 'disponivel');
     const emProcesso = pets.filter(p => p.status === 'em_processo');
     const adotados = pets.filter(p => p.status === 'adotado');
     const pendentes = matches.filter(m => ['pendente', 'termo_enviado', 'termo_assinado'].includes(m.status));
+    const novos = matches.filter(m => m.status === 'pendente').length;
+    const aguardandoAssinatura = matches.filter(m => m.status === 'termo_enviado').length;
+    const aprovados = matches.filter(m => m.status === 'aprovado').length;
 
     document.getElementById('stat-pets').innerText = disponiveis.length;
+    document.getElementById('stat-pets-sub').innerText = `de ${pets.length} no catálogo`;
     document.getElementById('stat-cand').innerText = pendentes.length;
-    document.getElementById('stat-adop').innerText = adotados.length;
-    document.getElementById('stat-users').innerText = users.length;
+    document.getElementById('stat-cand-sub').innerText = pendentes.length ? `${novos} novos · ${aguardandoAssinatura} aguardando assinatura` : 'nenhum pedido aberto';
+    document.getElementById('stat-adop').innerText = aprovados;
+    document.getElementById('stat-adop-sub').innerText = `${adotados.length} ${adotados.length === 1 ? 'animal' : 'animais'} com novo tutor`;
+
+    const respostas = matches
+        .filter(m => m.termo_enviado_em && dataPedido(m))
+        .map(m => parseDataApi(m.termo_enviado_em) - parseDataApi(dataPedido(m)))
+        .filter(v => !isNaN(v) && v >= 0);
+    document.getElementById('stat-tempo').innerText = respostas.length ? formatDuracao(respostas.reduce((a, b) => a + b, 0) / respostas.length) : '-';
+    document.getElementById('stat-tempo-sub').innerText = respostas.length ? `do pedido ao envio do termo · ${respostas.length} ${respostas.length === 1 ? 'pedido' : 'pedidos'}` : 'sem termos enviados ainda';
 
     document.getElementById('badge-disponivel').innerText = `${disponiveis.length} Disponíveis`;
     document.getElementById('badge-processo').innerText = `${emProcesso.length} Em Processo`;
     document.getElementById('badge-adotado').innerText = `${adotados.length} Adotados`;
+
+    renderAcoes();
+    renderFunil();
+    renderCatalogoResumo();
 }
 
 function renderPetsGrid() {
@@ -779,6 +1062,7 @@ function renderMatchesTables() {
 
     let dashRows = '';
     let adocRows = '';
+    const recentes = new Set(matches.slice().sort((a, b) => (parseDataApi(dataPedido(b)) || 0) - (parseDataApi(dataPedido(a)) || 0) || Number(b.id) - Number(a.id)).slice(0, 6).map(m => m.id));
 
     matches.forEach(m => {
         const uName = getMatchUserName(m);
@@ -802,15 +1086,16 @@ function renderMatchesTables() {
                     <span class="font-medium text-slate-700">${safePet}</span>
                 </div>
             </td>
-            <td class="px-8 py-4">${getStatusBadge(m.status)}</td>
+            <td class="px-8 py-4">${getStatusBadge(m.status)}${subStatus(m)}</td>
         `;
 
         const isFinal = m.status === 'aprovado' || m.status === 'rejeitado';
         const canApprove = m.status === 'termo_assinado';
 
-        dashRows += `<tr>${rowBase}
+        if (recentes.has(m.id)) dashRows += `<tr>${rowBase}
             <td class="px-8 py-4 text-right space-x-2 whitespace-nowrap">
-                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs"><i data-ic="file-text"></i> Termo</button>` : ''}
+                ${m.status === 'pendente' ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs"><i data-ic="file-text"></i> Enviar termo</button>` : ''}
+                ${m.status === 'termo_enviado' ? `<button onclick="lembrarAdotante(${Number(m.id)})" class="bg-slate-50 text-slate-700 font-bold px-3 py-2 rounded-lg hover:bg-slate-100 transition shadow-sm text-xs" title="Mandar um lembrete no chat"><i data-ic="bell"></i> Lembrar</button>` : ''}
                 ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs"><i data-ic="check"></i> Aprovar</button>` : ''}
                 ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs"><i data-ic="building-2"></i> Prontuário</a>` : ''}
                 <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs"><i data-ic="message-circle"></i> Chat</button>
@@ -819,7 +1104,8 @@ function renderMatchesTables() {
 
         adocRows += `<tr>${rowBase}
             <td class="px-8 py-4 text-right space-x-1.5 whitespace-nowrap">
-                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs" title="Enviar Termo de Adoção"><i data-ic="file-text"></i> Termo</button>` : ''}
+                ${m.status === 'pendente' ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs" title="Enviar Termo de Adoção"><i data-ic="file-text"></i> Enviar termo</button>` : ''}
+                ${m.status === 'termo_enviado' ? `<button onclick="lembrarAdotante(${Number(m.id)})" class="bg-slate-50 text-slate-700 font-bold px-3 py-2 rounded-lg hover:bg-slate-100 transition shadow-sm text-xs" title="Mandar um lembrete no chat"><i data-ic="bell"></i> Lembrar</button>` : ''}
                 <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs" title="Abrir Chat"><i data-ic="message-circle"></i> Chat</button>
                 ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs" title="Aprovar Adoção"><i data-ic="check"></i> Aprovar</button>` : ''}
                 ${!isFinal ? `<button onclick="setStatus(${Number(m.id)}, 'rejeitado')" class="bg-red-50 text-red-700 font-bold px-3 py-2 rounded-lg hover:bg-red-100 transition shadow-sm text-xs" title="Rejeitar Solicitação"><i data-ic="x"></i></button>` : ''}
@@ -848,6 +1134,8 @@ function renderUsersTable() {
             ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-white">Admin</span>'
             : u.perfil === 'ong'
                 ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">ONG</span>'
+                : u.perfil === 'protetor'
+                ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700">Protetor</span>'
                 : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Adotante</span>';
 
         return `<tr>
@@ -1074,6 +1362,12 @@ function atualizarTermoBarChat(match) {
     const statusEl = document.getElementById('chat-termo-status');
     const btnEl = document.getElementById('btn-enviar-termo-chat');
     if (!statusEl || !btnEl) return;
+    const timeline = document.getElementById('chat-termo-timeline');
+    if (timeline) {
+        const html = linhaDoTempo(match);
+        timeline.innerHTML = html;
+        timeline.classList.toggle('hidden', !html);
+    }
 
     if (!match) {
         statusEl.textContent = 'Termo de Adoção';
@@ -1091,10 +1385,10 @@ function atualizarTermoBarChat(match) {
         btnEl.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
         btnEl.onclick = () => setStatus(match.id, 'aprovado');
     } else if (match.status === 'termo_enviado' || match.termo_enviado) {
-        statusEl.innerHTML = '<span class="text-purple-700 font-bold"><i data-ic="hourglass"></i> Termo Enviado (Aguardando Assinatura)</span>';
-        btnEl.textContent = 'Reenviar Termo';
-        btnEl.className = 'bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
-        btnEl.onclick = () => abrirTermoModal(match.id);
+        statusEl.innerHTML = `<span class="text-purple-800 font-bold">Aguardando a assinatura de ${escapeHtml(getMatchUserName(match))}</span>`;
+        btnEl.innerHTML = `${ic('bell')} Lembrar adotante`;
+        btnEl.className = 'bg-white border border-purple-300 hover:bg-purple-100 text-purple-700 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0 inline-flex items-center gap-1.5';
+        btnEl.onclick = () => lembrarAdotante(match.id);
     } else if (match.status === 'rejeitado') {
         statusEl.innerHTML = '<span class="text-red-700 font-bold"><i data-ic="x"></i> Solicitação Encerrada</span>';
         btnEl.textContent = 'Encerrado';
@@ -1173,8 +1467,9 @@ async function loadChat() {
                             </div>
                         ` : `
                             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">
-                                <i data-ic="hourglass"></i> Aguardando Assinatura do Candidato
+                                <i data-ic="hourglass"></i> Aguardando assinatura do adotante
                             </div>
+                            ${m && m.termo_enviado_em ? `<div class="text-[11px] text-purple-600 mt-1.5">Enviado ${tempoDesde(m.termo_enviado_em)}</div>` : ''}
                         `}
                         ${time ? `<div class="text-[10px] text-slate-400 text-right mt-2">${escapeHtml(time)}</div>` : ''}
                     </div>
