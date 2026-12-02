@@ -1021,7 +1021,7 @@ app.post('/api/matches', authenticateToken, (req, res) => {
     `).run(
       matchId,
       pet.ong_id,
-      `Olá, ${req.user.nome}! Ficamos muito felizes pelo seu interesse no(a) ${pet.nome}! Como podemos te ajudar no processo de adoção? 🐾`,
+      `Olá, ${req.user.nome}! Ficamos muito felizes pelo seu interesse no(a) ${pet.nome}! Como podemos te ajudar no processo de adoção?`,
       nowTime
     );
 
@@ -1071,7 +1071,7 @@ app.post('/api/matches/:id/enviar-termo', authenticateToken, requireRole('ong', 
       `).run(
         matchId,
         req.user.id,
-        `📄 [TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de ${pet ? pet.nome : 'seu novo pet'}.`,
+        `[TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de ${pet ? pet.nome : 'seu novo pet'}.`,
         nowTime
       );
     }
@@ -1141,7 +1141,7 @@ app.post('/api/matches/:id/assinar-termo', authenticateToken, (req, res) => {
     `).run(
       matchId,
       req.user.id,
-      `✅ Assinei digitalmente o Termo de Adoção Responsável como "${assinaturaTrim}" (Selo SHA-256: ${hashSha256.slice(0, 16)}...). Aguardo a avaliação final da ONG!`,
+      `Assinei o Termo de Adoção Responsável como "${assinaturaTrim}". Aguardo a avaliação final da ONG.`,
       nowTime
     );
 
@@ -1314,7 +1314,7 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'prot
       // Concede o marco inicial de boas-vindas ao novo tutor
       db.prepare(`
         INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
-        VALUES (?, ?, 'adocao_concluida', 'Boas-Vindas à Família! 🐾', 'Formalizou a adoção responsável e garantiu um lar seguro e amoroso.', '🏠')
+        VALUES (?, ?, 'adocao_concluida', 'Boas-vindas à família', 'Formalizou a adoção responsável e garantiu um lar seguro e amoroso.', '🏠')
       `).run(match.adotante_id, pet.id);
 
       // Gera código de indicação "Indique um Amigo" (um por tutor)
@@ -1329,7 +1329,7 @@ app.patch('/api/matches/:id/status', authenticateToken, requireRole('ong', 'prot
       `).run(
         matchId,
         req.user.id,
-        `🎉 Parabéns! Sua adoção de ${pet.nome} foi OFICIALMENTE APROVADA pela ONG! Seu Certificado Digital de Guarda Responsável já está ativo! 🐾❤️`,
+        `Parabéns! Sua adoção de ${pet.nome} foi aprovada pela ONG. O certificado de guarda responsável já está ativo.`,
         nowTime
       );
     } else if (status === 'rejeitado' && pet) {
@@ -1848,7 +1848,7 @@ app.post('/api/pets/:id/prontuario', authenticateToken, (req, res) => {
         if (!hasMarco) {
           db.prepare(`
             INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
-            VALUES (?, ?, 'primeira_vacina', 'Imunização Garantida! 💉', 'Registrou vacina pós-adoção mantendo seu companheiro protegido.', '🛡️')
+            VALUES (?, ?, 'primeira_vacina', 'Imunização garantida', 'Registrou vacina pós-adoção mantendo seu companheiro protegido.', '🛡️')
           `).run(req.user.id, petId);
         }
       } else if (body.tipo === 'peso') {
@@ -1856,7 +1856,7 @@ app.post('/api/pets/:id/prontuario', authenticateToken, (req, res) => {
         if (!hasMarco) {
           db.prepare(`
             INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
-            VALUES (?, ?, 'peso_ideal', 'Curva de Crescimento Saudável 📈', 'Acompanhando o peso e nutrição do pet regularmente no app.', '🏆')
+            VALUES (?, ?, 'peso_ideal', 'Curva de crescimento saudável', 'Acompanhando o peso e nutrição do pet regularmente no app.', '🏆')
           `).run(req.user.id, petId);
         }
       }
@@ -2080,7 +2080,7 @@ app.post('/api/meus-pets/:id/acompanhamento', authenticateToken, (req, res) => {
       if (!hasMarco) {
         db.prepare(`
           INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
-          VALUES (?, ?, 'peso_ideal', 'Curva de Crescimento Saudável 📈', 'Acompanhando o peso e nutrição do pet regularmente no app.', '🏆')
+          VALUES (?, ?, 'peso_ideal', 'Curva de crescimento saudável', 'Acompanhando o peso e nutrição do pet regularmente no app.', '🏆')
         `).run(req.user.id, petId);
       }
     } else if (tipo === 'vacina' || vacina_nome) {
@@ -2093,7 +2093,7 @@ app.post('/api/meus-pets/:id/acompanhamento', authenticateToken, (req, res) => {
       if (!hasMarco) {
         db.prepare(`
           INSERT INTO marcos_tutor (tutor_id, animal_id, tipo, titulo, descricao, icone)
-          VALUES (?, ?, 'primeira_vacina', 'Imunização Garantida! 💉', 'Registrou vacina pós-adoção mantendo seu companheiro protegido.', '🛡️')
+          VALUES (?, ?, 'primeira_vacina', 'Imunização garantida', 'Registrou vacina pós-adoção mantendo seu companheiro protegido.', '🛡️')
         `).run(req.user.id, petId);
       }
     } else if (tipo === 'consulta') {

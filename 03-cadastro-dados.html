@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Seus dados · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -23,37 +24,37 @@
       Voltar
     </a>
 
-    <p style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:8px;">PASSO 2 DE 2</p>
+    <p style="font-size:12px;color:var(--primary);font-weight:700;letter-spacing:0.06em;margin-bottom:8px;">PASSO 2 DE 2</p>
     <div class="step-bar"><div class="step done"></div><div class="step done"></div></div>
 
-    <h2 class="section-title" style="font-size:24px;">Criar Conta</h2>
-    <p id="perfil-label" class="section-sub">Seus dados serão salvos com segurança no banco de dados SQLite.</p>
+    <h2 class="section-title" style="font-size:24px;">Criar conta</h2>
+    <p id="perfil-label" class="section-sub">Leva menos de um minuto.</p>
 
     <div id="reg-feedback" style="display:none; padding:12px 14px; border-radius:12px; font-size:13px; font-weight:600; margin-bottom:16px; line-height:1.4;"></div>
 
     <div class="input-group">
-      <label>Nome Completo</label>
-      <div class="input-wrap"><span class="input-icon">👤</span><input type="text" id="reg-nome" placeholder="João da Silva"></div>
+      <label>Nome completo</label>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="user"></i></span><input type="text" id="reg-nome" placeholder="João da Silva"></div>
     </div>
     <div class="input-group">
       <label>CPF / CNPJ</label>
-      <div class="input-wrap"><span class="input-icon">🪪</span><input type="text" id="reg-cpf" placeholder="000.000.000-00"></div>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="id-card"></i></span><input type="text" id="reg-cpf" placeholder="000.000.000-00"></div>
     </div>
     <div class="input-group">
       <label>WhatsApp</label>
-      <div class="input-wrap"><span class="input-icon">📱</span><input type="tel" id="reg-tel" placeholder="(84) 99999-9999"></div>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="smartphone"></i></span><input type="tel" id="reg-tel" placeholder="(84) 99999-9999"></div>
     </div>
     <div class="input-group">
       <label>E-mail</label>
-      <div class="input-wrap"><span class="input-icon">✉️</span><input type="email" id="reg-email" placeholder="joao@email.com"></div>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="mail"></i></span><input type="email" id="reg-email" placeholder="joao@email.com"></div>
     </div>
     <div class="input-group">
       <label>Senha</label>
-      <div class="input-wrap"><span class="input-icon">🔒</span><input type="password" id="reg-senha" placeholder="Mínimo 8 caracteres"></div>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="lock"></i></span><input type="password" id="reg-senha" placeholder="Mínimo 8 caracteres"></div>
     </div>
 
     <button id="btn-registrar" class="btn btn-primary" style="margin-top:8px;" onclick="registrarUsuario()">
-      Criar minha conta 🎉
+      Criar minha conta
     </button>
   </div>
 </div>
@@ -63,8 +64,8 @@
 const perfilEscolhido = localStorage.getItem('cadastro_perfil') || 'adotante';
 document.getElementById('perfil-label').textContent =
   perfilEscolhido === 'ong'
-    ? 'Cadastro Institucional: ONG / Protetor (a conta nasce como adotante e o perfil institucional é liberado pela administração)'
-    : 'Cadastro de Perfil: Candidato Adotante';
+    ? 'Conta de ONG ou protetor. O perfil institucional é liberado pela nossa equipe após a verificação.'
+    : 'Leva menos de um minuto. Depois é só começar a descobrir pets.';
 
 function showRegFeedback(type, msg) {
   const box = document.getElementById('reg-feedback');
@@ -82,7 +83,12 @@ function showRegFeedback(type, msg) {
     box.style.color = '#047857';
     box.style.border = '1px solid #A7F3D0';
   }
-  box.textContent = msg;
+  const icone = { loading: 'loader-circle', error: 'circle-alert', success: 'circle-check' }[type];
+  box.style.display = 'flex';
+  box.style.gap = '8px';
+  box.style.alignItems = 'flex-start';
+  box.innerHTML = (window.ic ? ic(icone) : '') + '<span></span>';
+  box.lastChild.textContent = msg;
 }
 
 async function registrarUsuario() {
@@ -94,21 +100,21 @@ async function registrarUsuario() {
   const btn = document.getElementById('btn-registrar');
 
   if (nome.length < 3) {
-    showRegFeedback('error', '⚠️ Informe seu nome completo (mínimo 3 caracteres).');
+    showRegFeedback('error', 'Informe seu nome completo (mínimo 3 caracteres).');
     return;
   }
   if (!email.includes('@')) {
-    showRegFeedback('error', '⚠️ Informe um endereço de e-mail válido.');
+    showRegFeedback('error', 'Informe um endereço de e-mail válido.');
     return;
   }
   if (senha.length < 8) {
-    showRegFeedback('error', '⚠️ A senha deve conter no mínimo 8 caracteres.');
+    showRegFeedback('error', 'A senha deve conter no mínimo 8 caracteres.');
     return;
   }
 
   btn.disabled = true;
-  btn.textContent = '⏳ Salvando no servidor...';
-  showRegFeedback('loading', '⏳ Enviando dados para a API REST (POST /api/auth/register)...');
+  btn.textContent = 'Criando conta...';
+  showRegFeedback('loading', 'Criando sua conta...');
 
   try {
     const res = await PatinhasAPI.register({
@@ -120,8 +126,8 @@ async function registrarUsuario() {
       perfil: perfilEscolhido
     });
 
-    showRegFeedback('success', `✅ Conta criada no servidor SQLite (ID ${res.usuario.id})! Redirecionando...`);
-    btn.textContent = '✅ Conta Criada!';
+    showRegFeedback('success', 'Conta criada! Redirecionando...');
+    btn.textContent = 'Conta criada';
 
     setTimeout(() => {
       window.location.href = res.usuario.perfil === 'ong' ? '15-painel-ong.html' : '05-home-swipe.html';
@@ -129,15 +135,15 @@ async function registrarUsuario() {
   } catch (err) {
     if (err.status === 400 || err.status === 409) {
       btn.disabled = false;
-      btn.textContent = 'Criar minha conta 🎉';
-      showRegFeedback('error', `⚠️ ${err.message}`);
+      btn.textContent = 'Criar minha conta';
+      showRegFeedback('error', err.message);
       return;
     }
 
     // Sem servidor não há cadastro: nenhuma credencial (nem derivada da senha) é guardada no aparelho
     btn.disabled = false;
-    btn.textContent = 'Criar minha conta 🎉';
-    showRegFeedback('error', '⚠️ Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.');
+    btn.textContent = 'Criar minha conta';
+    showRegFeedback('error', 'Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.');
   }
 }
 </script>

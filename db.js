@@ -306,7 +306,7 @@ function showApiToast(type, message, duration = 3000) {
       z-index: 999999;
       padding: 12px 20px;
       border-radius: 999px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       font-size: 13px;
       font-weight: 700;
       display: flex;
@@ -321,9 +321,9 @@ function showApiToast(type, message, duration = 3000) {
   }
 
   const icons = {
-    loading: '⏳',
-    success: '✅',
-    error: '⚠️'
+    loading: 'loader-circle',
+    success: 'circle-check',
+    error: 'circle-alert'
   };
 
   const styles = {
@@ -333,7 +333,8 @@ function showApiToast(type, message, duration = 3000) {
   };
 
   toast.style.cssText += styles[type] || styles.loading;
-  toast.innerHTML = `<span>${icons[type] || '🐾'}</span><span>${escapeHtml(message)}</span>`;
+  const iconSvg = (typeof window !== 'undefined' && window.ic) ? window.ic(icons[type] || 'info', 'ic-lg') : '';
+  toast.innerHTML = `${iconSvg}<span>${escapeHtml(message)}</span>`;
   toast.style.transform = 'translateX(-50%) translateY(0)';
   toast.style.opacity = '1';
 

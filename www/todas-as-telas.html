@@ -2,13 +2,19 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Todas as Telas - Figma Import</title>
+    <title>Patinhas · Todas as telas</title>
+    <script src="icons.js"></script>
     <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url('fonts/figtree-400.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('fonts/figtree-600.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 700; font-display: swap; src: url('fonts/figtree-700.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; font-display: swap; src: url('fonts/bricolage-grotesque-latin.woff2') format('woff2'); }
+.ic { width: 1em; height: 1em; vertical-align: -0.125em; }
+h1, h2, h3 { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; letter-spacing: -0.02em; }
 body {
     background-color: #e5e5e5;
     margin: 0;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #333;
 }
 .grid-container {
@@ -66,7 +72,7 @@ body {
     <!-- 01 Login -->
     <div class="mobile-simulator">
         <div class="content" style="display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 40px;">
-            <h1 style="color:#FF5A5F; font-size: 32px; margin-bottom: 10px;">🐾 Patinhas</h1>
+            <h1 style="color:#FF5A5F; font-size: 32px; margin-bottom: 10px;"><i data-ic="paw-print"></i> Patinhas</h1>
             <p style="color:#666; margin-bottom: 40px;">Encontre seu melhor amigo</p>
             <div class="input-group" style="text-align: left;">
                 <label>E-mail</label>
@@ -85,7 +91,7 @@ body {
     
     <!-- 02 Cadastro Tipo -->
     <div class="mobile-simulator">
-        <a href="#" class="back-btn">←</a>
+        <a href="#" class="back-btn"><i data-ic="arrow-left"></i></a>
         <div class="header"><h1>Como você quer usar o app?</h1></div>
         <div class="content">
             <p style="color:#666; margin-bottom:30px;">Para personalizar sua experiência, nos conte qual é o seu objetivo principal.</p>
@@ -106,7 +112,7 @@ body {
     
     <!-- 03 Cadastro Dados -->
     <div class="mobile-simulator">
-        <a href="#" class="back-btn">←</a>
+        <a href="#" class="back-btn"><i data-ic="arrow-left"></i></a>
         <div class="header"><h1>Criar Conta</h1></div>
         <div class="content">
             <div class="input-group">
@@ -154,9 +160,9 @@ body {
             <button class="btn btn-outline" style="margin-top:40px;">Sair da Conta</button>
         </div>
         <div class="navbar">
-            <a href="#" class="nav-item">🐾 <span>Swipe</span></a>
-            <a href="#" class="nav-item">💬 <span>Chat</span></a>
-            <a href="#" class="nav-item active">👤 <span>Perfil</span></a>
+            <a href="#" class="nav-item"><i data-ic="paw-print"></i> <span>Swipe</span></a>
+            <a href="#" class="nav-item"><i data-ic="message-circle"></i> <span>Chat</span></a>
+            <a href="#" class="nav-item active"><i data-ic="user"></i> <span>Perfil</span></a>
         </div>
     </div>
     
@@ -165,33 +171,33 @@ body {
         <div class="header" style="display:flex; justify-content:space-between; align-items:center;">
             <div style="width:24px;"></div>
             <h1>Patinhas</h1>
-            <div style="font-size:20px; color:#FF5A5F; cursor:pointer;">⚙️</div>
+            <div style="font-size:20px; color:#FF5A5F; cursor:pointer;"><i data-ic="sliders-horizontal"></i></div>
         </div>
         <div class="content" style="display:flex; flex-direction:column; padding-bottom:10px;">
             <div style="flex:1; border-radius:24px; background:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80') center/cover; position:relative; overflow:hidden; box-shadow:0 10px 20px rgba(0,0,0,0.15);">
                 <div style="position:absolute; bottom:0; width:100%; padding:20px; box-sizing:border-box; background:linear-gradient(transparent, rgba(0,0,0,0.8)); color:white;">
                     <h2 style="margin:0 0 5px; font-size:28px;">Buddy, 2</h2>
-                    <p style="margin:0 0 10px; font-size:14px; opacity:0.9;">📍 A 5km de você • ONG Patinhas</p>
+                    <p style="margin:0 0 10px; font-size:14px; opacity:0.9;"><i data-ic="map-pin"></i> A 5km de você • ONG Patinhas</p>
                     <div style="display:flex; gap:8px;">
-                        <span style="background:rgba(255,255,255,0.2); padding:5px 12px; border-radius:12px; font-size:12px; backdrop-filter:blur(5px);">🐶 Porte Grande</span>
+                        <span style="background:rgba(255,255,255,0.2); padding:5px 12px; border-radius:12px; font-size:12px; backdrop-filter:blur(5px);"><i data-ic="dog"></i> Porte Grande</span>
                     </div>
                 </div>
             </div>
             <div style="display:flex; justify-content:center; gap:30px; margin-top:25px;">
-                <button style="width:70px; height:70px; border-radius:35px; border:none; font-size:30px; background:white; color:#FF5A5F; box-shadow:0 8px 15px rgba(0,0,0,0.1);">✖</button>
-                <button style="width:70px; height:70px; border-radius:35px; border:none; font-size:30px; background:white; color:#4CAF50; box-shadow:0 8px 15px rgba(0,0,0,0.1);">❤</button>
+                <button style="width:70px; height:70px; border-radius:35px; border:none; font-size:30px; background:white; color:#FF5A5F; box-shadow:0 8px 15px rgba(0,0,0,0.1);"><i data-ic="x"></i></button>
+                <button style="width:70px; height:70px; border-radius:35px; border:none; font-size:30px; background:white; color:#4CAF50; box-shadow:0 8px 15px rgba(0,0,0,0.1);"><i data-ic="heart"></i></button>
             </div>
         </div>
         <div class="navbar">
-            <a href="#" class="nav-item active">🐾 <span>Swipe</span></a>
-            <a href="#" class="nav-item">💬 <span>Chat</span></a>
-            <a href="#" class="nav-item">👤 <span>Perfil</span></a>
+            <a href="#" class="nav-item active"><i data-ic="paw-print"></i> <span>Swipe</span></a>
+            <a href="#" class="nav-item"><i data-ic="message-circle"></i> <span>Chat</span></a>
+            <a href="#" class="nav-item"><i data-ic="user"></i> <span>Perfil</span></a>
         </div>
     </div>
     
     <!-- 06 Filtros -->
     <div class="mobile-simulator">
-        <a href="#" class="back-btn">✖</a>
+        <a href="#" class="back-btn"><i data-ic="x"></i></a>
         <div class="header"><h1>Filtros</h1></div>
         <div class="content">
             <div class="input-group">
@@ -222,7 +228,7 @@ body {
     <!-- 07 Detalhes -->
     <div class="mobile-simulator">
         <div style="height:350px; background:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80') center/cover; position:relative;">
-            <a href="#" style="position:absolute; top:30px; left:20px; width:40px; height:40px; background:rgba(255,255,255,0.8); border-radius:20px; display:flex; justify-content:center; align-items:center; text-decoration:none; color:black; font-weight:bold;">←</a>
+            <a href="#" style="position:absolute; top:30px; left:20px; width:40px; height:40px; background:rgba(255,255,255,0.8); border-radius:20px; display:flex; justify-content:center; align-items:center; text-decoration:none; color:black; font-weight:bold;"><i data-ic="arrow-left"></i></a>
         </div>
         <div class="content" style="border-radius:30px 30px 0 0; background:white; margin-top:-30px; position:relative; z-index:10; padding:30px 20px;">
             <h1 style="margin:0 0 5px; font-size:28px;">Buddy</h1>
@@ -234,7 +240,7 @@ body {
             </div>
             <h3 style="margin:0 0 10px;">Sobre o Buddy</h3>
             <p style="color:#666; line-height:1.6; margin-bottom:25px;">O Buddy foi resgatado de uma situação de rua, mas é um doce. Ama bolinhas, corre muito e precisa de espaço.</p>
-            <button class="btn btn-primary">❤ Quero Adotar!</button>
+            <button class="btn btn-primary"><i data-ic="heart"></i> Quero Adotar!</button>
         </div>
     </div>
     
@@ -273,16 +279,16 @@ body {
             </div>
         </div>
         <div class="navbar">
-            <a href="#" class="nav-item">🐾 <span>Swipe</span></a>
-            <a href="#" class="nav-item active">💬 <span>Chat</span></a>
-            <a href="#" class="nav-item">👤 <span>Perfil</span></a>
+            <a href="#" class="nav-item"><i data-ic="paw-print"></i> <span>Swipe</span></a>
+            <a href="#" class="nav-item active"><i data-ic="message-circle"></i> <span>Chat</span></a>
+            <a href="#" class="nav-item"><i data-ic="user"></i> <span>Perfil</span></a>
         </div>
     </div>
     
     <!-- 10 Chat Msg -->
     <div class="mobile-simulator">
         <div class="header" style="border-bottom:1px solid #eee; padding-bottom:15px; display:flex; align-items:center;">
-            <a href="#" style="text-decoration:none; color:#333; font-size:20px; font-weight:bold; margin-right:15px;">←</a>
+            <a href="#" style="text-decoration:none; color:#333; font-size:20px; font-weight:bold; margin-right:15px;"><i data-ic="arrow-left"></i></a>
             <img src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=100" class="avatar" style="width:40px; height:40px;">
             <h3 style="margin:0;">ONG Patinhas</h3>
         </div>
@@ -293,14 +299,14 @@ body {
             </div>
             <div style="margin-top:20px; display:flex; gap:10px;">
                 <input type="text" placeholder="Mensagem..." style="flex:1; padding:12px 15px; border-radius:24px; border:1px solid #ddd; font-size:14px;">
-                <button style="width:44px; height:44px; border-radius:22px; background:#FF5A5F; border:none; color:white;">➤</button>
+                <button style="width:44px; height:44px; border-radius:22px; background:#FF5A5F; border:none; color:white;"><i data-ic="send"></i></button>
             </div>
         </div>
     </div>
     
     <!-- 11 Contrato -->
     <div class="mobile-simulator">
-        <a href="#" class="back-btn">←</a>
+        <a href="#" class="back-btn"><i data-ic="arrow-left"></i></a>
         <div class="header"><h1>Termo de Adoção</h1></div>
         <div class="content">
             <div style="background:white; padding:20px; border-radius:12px; border:1px solid #eee; height:350px; overflow-y:scroll; font-size:14px; line-height:1.6; color:#555; margin-bottom:20px;">
@@ -321,7 +327,7 @@ body {
     
     <!-- 12 Acompanhamento -->
     <div class="mobile-simulator">
-        <a href="#" class="back-btn">←</a>
+        <a href="#" class="back-btn"><i data-ic="arrow-left"></i></a>
         <div class="header"><h1>Período de Teste</h1></div>
         <div class="content" style="text-align:center;">
             <p style="color:#666; margin-bottom:40px;">Como está a adaptação do Buddy?</p>
@@ -336,11 +342,11 @@ body {
     
     <!-- 13 Criar Anuncio -->
     <div class="mobile-simulator">
-        <a href="#" class="back-btn">←</a>
+        <a href="#" class="back-btn"><i data-ic="arrow-left"></i></a>
         <div class="header"><h1>Doar um Pet</h1></div>
         <div class="content">
             <div style="width:100%; height:150px; background:#e0e0e0; border-radius:12px; display:flex; justify-content:center; align-items:center; margin-bottom:20px; border:2px dashed #999; color:#666;">
-                📷 Adicionar Foto
+                <i data-ic="camera"></i> Adicionar Foto
             </div>
             <div class="input-group"><label>Nome</label><input type="text"></div>
             <div class="input-group" style="display:flex; gap:10px;">
@@ -361,7 +367,7 @@ body {
                 <div style="flex:1;"><h3 style="margin:0;">Buddy</h3><span class="badge approved">Aprovado</span></div>
             </div>
         </div>
-        <div class="navbar"><a href="#" class="nav-item">🐾</a><a href="#" class="nav-item">💬</a><a href="#" class="nav-item active">👤</a></div>
+        <div class="navbar"><a href="#" class="nav-item"><i data-ic="paw-print"></i></a><a href="#" class="nav-item"><i data-ic="message-circle"></i></a><a href="#" class="nav-item active"><i data-ic="user"></i></a></div>
     </div>
     
     <!-- 15 Painel ONG -->
@@ -383,7 +389,7 @@ body {
                 </div>
             </div>
         </div>
-        <div class="navbar"><a href="#" class="nav-item">🐾</a><a href="#" class="nav-item">💬</a><a href="#" class="nav-item active">👤</a></div>
+        <div class="navbar"><a href="#" class="nav-item"><i data-ic="paw-print"></i></a><a href="#" class="nav-item"><i data-ic="message-circle"></i></a><a href="#" class="nav-item active"><i data-ic="user"></i></a></div>
     </div>
     
     </div>

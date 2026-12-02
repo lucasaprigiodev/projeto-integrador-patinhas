@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Cadastrar Pet · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -21,7 +22,7 @@
     <a href="javascript:history.back()" style="display:flex;align-items:center;color:var(--text-1);text-decoration:none;">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
     </a>
-    <h1 style="font-size:18px;font-weight:800;">Cadastrar Novo Pet</h1>
+    <h1 style="font-size:18px;font-weight:800;">Cadastrar pet</h1>
   </div>
 
   <div class="scroll-content" style="padding:0 20px 20px;">
@@ -35,13 +36,13 @@
     </div>
 
     <div class="input-group">
-      <label>Nome do Pet</label>
-      <div class="input-wrap"><span class="input-icon">🐾</span><input type="text" id="pet-nome" placeholder="Ex: Pipoca"></div>
+      <label>Nome do pet</label>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="paw-print"></i></span><input type="text" id="pet-nome" placeholder="Ex: Pipoca"></div>
     </div>
     <div style="display:flex;gap:10px;">
       <div class="input-group" style="flex:1;">
         <label>Espécie</label>
-        <div class="input-wrap"><span class="input-icon">🐶</span>
+        <div class="input-wrap"><span class="input-icon"><i data-ic="dog"></i></span>
           <select id="pet-especie">
             <option value="Cachorro">Cachorro</option>
             <option value="Gato">Gato</option>
@@ -51,7 +52,7 @@
       </div>
       <div class="input-group" style="flex:1;">
         <label>Sexo</label>
-        <div class="input-wrap"><span class="input-icon">⚥</span>
+        <div class="input-wrap"><span class="input-icon"><i data-ic="venus-and-mars"></i></span>
           <select id="pet-sexo"><option value="Macho">Macho</option><option value="Fêmea">Fêmea</option></select>
         </div>
       </div>
@@ -59,41 +60,41 @@
     <div style="display:flex;gap:10px;">
       <div class="input-group" style="flex:1;">
         <label>Porte</label>
-        <div class="input-wrap"><span class="input-icon">📏</span>
+        <div class="input-wrap"><span class="input-icon"><i data-ic="ruler"></i></span>
           <select id="pet-porte"><option value="Pequeno">Pequeno</option><option value="Médio" selected>Médio</option><option value="Grande">Grande</option></select>
         </div>
       </div>
       <div class="input-group" style="flex:1;">
         <label>Idade</label>
-        <div class="input-wrap"><span class="input-icon">📅</span>
+        <div class="input-wrap"><span class="input-icon"><i data-ic="calendar"></i></span>
           <input type="text" id="pet-idade" placeholder="Ex: 1 ano" value="1 ano">
         </div>
       </div>
     </div>
     <div class="input-group">
       <label>Raça</label>
-      <div class="input-wrap"><span class="input-icon">🔬</span><input type="text" id="pet-raca" placeholder="SRD (vira-lata) ou raça específica" value="SRD"></div>
+      <div class="input-wrap"><span class="input-icon"><i data-ic="tag"></i></span><input type="text" id="pet-raca" placeholder="SRD (vira-lata) ou raça específica" value="SRD"></div>
     </div>
     <div class="input-group">
-      <label>Sobre o Pet e Histórico de Saúde</label>
-      <textarea id="pet-desc" rows="3" placeholder="Conte um pouco sobre a personalidade e história do pet..." style="width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:13.5px;font-family:'Inter',sans-serif;resize:none;box-sizing:border-box;">Resgatado com muito amor em Natal/RN, já está vacinado, castrado, vermifugado e pronto para adoção responsável!</textarea>
+      <label>Sobre o pet e histórico de saúde</label>
+      <textarea id="pet-desc" rows="3" placeholder="Conte um pouco sobre a personalidade e história do pet..." style="width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:13.5px;font-family:inherit;resize:none;box-sizing:border-box;">Resgatado com muito amor em Natal/RN, já está vacinado, castrado, vermifugado e pronto para adoção responsável!</textarea>
     </div>
 
     <!-- Dados do Resgate & Prontuário Inicial -->
     <div style="background:var(--surface-2);border-radius:14px;padding:14px;margin-bottom:16px;border:1px solid var(--border);">
-      <h3 style="font-size:13px;font-weight:800;color:var(--text-1);margin-bottom:10px;">🚨 Dados do Resgate & Triagem Inicial</h3>
+      <h3 style="font-size:13px;font-weight:800;color:var(--text-1);margin-bottom:10px;">Resgate e triagem inicial</h3>
       <div style="display:flex;gap:10px;margin-bottom:10px;">
         <div class="input-group" style="flex:1;margin-bottom:0;">
-          <label style="font-size:11px;">Local do Resgate</label>
+          <label style="font-size:11px;">Local do resgate</label>
           <div class="input-wrap"><input type="text" id="pet-local-resgate" placeholder="Ex: Tirol, Natal/RN" value="Natal/RN" style="font-size:12px;"></div>
         </div>
         <div class="input-group" style="flex:1;margin-bottom:0;">
-          <label style="font-size:11px;">Peso Inicial (kg)</label>
+          <label style="font-size:11px;">Peso inicial (kg)</label>
           <div class="input-wrap"><input type="number" step="0.1" id="pet-peso" placeholder="Ex: 12.5" style="font-size:12px;"></div>
         </div>
       </div>
       <div class="input-group" style="margin-bottom:0;">
-        <label style="font-size:11px;">Condição Inicial no Acolhimento</label>
+        <label style="font-size:11px;">Condição no acolhimento</label>
         <div class="input-wrap"><input type="text" id="pet-condicao-inicial" placeholder="Ex: Dócil, vermifugado e sem fraturas" value="Resgatado em boas condições gerais" style="font-size:12px;"></div>
       </div>
     </div>
@@ -105,7 +106,7 @@
       <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;background:var(--surface-2);padding:7px 12px;border-radius:20px;"><input type="checkbox" id="chk-sociavel" checked style="accent-color:var(--primary);"> Sociável</label>
     </div>
 
-    <button id="btnPublicar" onclick="publicarPet()" class="btn btn-primary">🐾 Publicar Pet no Catálogo</button>
+    <button id="btnPublicar" onclick="publicarPet()" class="btn btn-primary">Publicar pet</button>
   </div>
 </div>
 
@@ -116,9 +117,9 @@ function checkOngPermission() {
   const user = (window.PatinhasAPI && PatinhasAPI.getAuthUser()) || null;
   if (!user || (user.perfil !== 'ong' && user.perfil !== 'admin')) {
     if (typeof showApiToast === 'function') {
-      showApiToast('error', '⚠️ Acesso Negado: Apenas ONGs parceiras podem cadastrar animais para adoção.');
+      showApiToast('error', 'Apenas ONGs parceiras podem cadastrar animais para adoção.');
     } else {
-      alert('⚠️ Acesso Negado: Apenas ONGs parceiras podem cadastrar animais para adoção.');
+      alert('Apenas ONGs parceiras podem cadastrar animais para adoção.');
     }
     setTimeout(() => {
       window.location.replace('04-meu-perfil.html');
@@ -164,7 +165,7 @@ async function publicarPet() {
   }
 
   btn.disabled = true;
-  btn.textContent = '⏳ Gravando no servidor e prontuário...';
+  btn.textContent = 'Publicando...';
 
   // Registro único pela rota POST /api/resgates: o servidor cria o animal, a custódia inicial
   // e o prontuário com a cadeia SHA-256. Nada é gravado só no aparelho.
@@ -193,7 +194,7 @@ async function publicarPet() {
     console.error(e);
     showApiToast('error', e.message || 'Não foi possível publicar o pet. Verifique a conexão e tente novamente.');
     btn.disabled = false;
-    btn.textContent = '🐾 Publicar Pet no Catálogo';
+    btn.textContent = 'Publicar pet';
   }
 }
 </script>

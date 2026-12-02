@@ -3,11 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patinhas — Painel Web ERP (ONG)</title>
+    <title>Patinhas · Painel da ONG</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="icons.js"></script>
     <style>
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; }
+        @font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url('fonts/figtree-400.woff2') format('woff2'); }
+        @font-face { font-family: 'Figtree'; font-weight: 500; font-display: swap; src: url('fonts/figtree-500.woff2') format('woff2'); }
+        @font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('fonts/figtree-600.woff2') format('woff2'); }
+        @font-face { font-family: 'Figtree'; font-weight: 700; font-display: swap; src: url('fonts/figtree-700.woff2') format('woff2'); }
+        @font-face { font-family: 'Figtree'; font-weight: 800; font-display: swap; src: url('fonts/figtree-800.woff2') format('woff2'); }
+        @font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; font-display: swap; src: url('fonts/bricolage-grotesque-latin.woff2') format('woff2'); }
+        body { font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: #f8fafc; -webkit-font-smoothing: antialiased; }
+        h1, h2, h3 { font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; letter-spacing: -0.02em; }
+        table, .num { font-variant-numeric: tabular-nums; }
+        .ic { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; display: inline-block; }
+        i[data-ic] { display: inline-block; width: 1em; height: 1em; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .ic-spin { animation: spin 0.9s linear infinite; }
         .brand-color { color: #FF5A5F; }
         .brand-bg { background-color: #FF5A5F; }
         .brand-hover:hover { background-color: #E04448; }
@@ -24,9 +36,9 @@
     <div id="auth-gate" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 border border-slate-100">
             <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 rounded-2xl brand-bg text-white flex items-center justify-center text-2xl shadow-md">🐾</div>
+                <div class="w-12 h-12 rounded-2xl brand-bg text-white flex items-center justify-center text-2xl shadow-md"><i data-ic="paw-print"></i></div>
                 <div>
-                    <h2 class="text-xl font-extrabold text-slate-900">Patinhas <span class="brand-color">ERP Web</span></h2>
+                    <h2 class="text-xl font-extrabold text-slate-900">Patinhas <span class="brand-color">ONG</span></h2>
                     <p class="text-xs text-slate-500 font-medium">Acesso restrito a ONGs e Administradores</p>
                 </div>
             </div>
@@ -47,65 +59,65 @@
 
                 <div class="flex justify-end">
                     <button type="button" onclick="fillOngDemo()" class="text-xs font-bold brand-color hover:underline">
-                        Preencher conta ONG Demo
+                        Usar conta de teste da ONG
                     </button>
                 </div>
 
                 <button type="submit" id="erp-login-btn"
                     class="w-full brand-bg brand-hover text-white font-bold py-3 rounded-xl shadow-md hover:shadow-lg transition-all text-sm">
-                    Entrar no Painel ERP
+                    Entrar
                 </button>
             </form>
 
             <div class="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>ONG Demo: <strong>admin@ong.com</strong> / <strong>admin</strong></span>
-                <a href="01-login.html" class="font-bold text-slate-700 hover:underline">← App Adotante</a>
+                <span>Conta de teste: <strong>admin@ong.com</strong> / <strong>admin</strong></span>
+                <a href="01-login.html" class="font-bold text-slate-700 hover:underline">Ir para o app</a>
             </div>
         </div>
     </div>
 
     <!-- SIDEBAR -->
     <aside class="w-64 bg-white border-r border-slate-200 flex flex-col hidden md:flex shrink-0">
-        <div class="h-20 flex items-center px-6 border-b border-slate-100">
-            <span class="text-3xl mr-3">🐾</span>
+        <div class="h-20 flex items-center gap-3 px-6 border-b border-slate-100">
+            <div class="w-10 h-10 rounded-xl brand-bg text-white flex items-center justify-center text-xl shadow-sm shrink-0"><i data-ic="paw-print"></i></div>
             <div>
                 <span class="text-xl font-extrabold tracking-tight block leading-none">Patinhas <span class="brand-color">ONG</span></span>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Painel Web ERP</span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Painel da ONG</span>
             </div>
         </div>
 
         <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
             <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
-                <span>📊</span> <span>Dashboard</span>
+                <i data-ic="layout-dashboard"></i> <span>Dashboard</span>
             </button>
             <button onclick="switchTab('animais')" id="nav-animais" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
-                <span>🐶</span> <span>Animais</span>
+                <i data-ic="dog"></i> <span>Animais</span>
             </button>
             <button onclick="switchTab('adocoes')" id="nav-adocoes" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
-                <span>🤝</span> <span>Adoções e Matchs</span>
+                <i data-ic="heart-handshake"></i> <span>Adoções e Matchs</span>
             </button>
             <button onclick="switchTab('adotantes')" id="nav-adotantes" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
-                <span>👥</span> <span>Adotantes (Usuários)</span>
+                <i data-ic="users"></i> <span>Adotantes (Usuários)</span>
             </button>
             <button onclick="switchTab('auditoria')" id="nav-auditoria" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-50 text-sm">
-                <span>🛡️</span> <span>Auditoria LGPD</span>
+                <i data-ic="shield"></i> <span>Auditoria</span>
             </button>
         </nav>
 
         <div class="p-5 border-t border-slate-100 bg-slate-50 space-y-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0">🏥</div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0"><i data-ic="building-2"></i></div>
                 <div class="min-w-0">
                     <p class="text-sm font-bold text-slate-800 truncate" id="sidebar-ong-name">ONG Patinhas</p>
-                    <p class="text-xs text-green-600 font-bold" id="sidebar-api-status">● API SQLite Online</p>
+                    <p class="text-xs text-green-600 font-bold" id="sidebar-api-status">Sistema online</p>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-1">
                 <a href="15-painel-ong.html" class="text-center text-xs font-bold px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
-                    📱 Mobile
+                    <i data-ic="smartphone"></i> Mobile
                 </a>
                 <button onclick="erpLogout()" class="text-center text-xs font-bold px-2.5 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition">
-                    🚪 Sair
+                    <i data-ic="log-out"></i> Sair
                 </button>
             </div>
         </div>
@@ -116,26 +128,23 @@
         <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-6 md:px-10 shrink-0 shadow-sm z-10">
             <div class="flex items-center gap-3">
                 <h1 class="text-xl md:text-2xl font-bold text-slate-800" id="header-title">Visão Geral</h1>
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    🔒 JWT + SQLite + SHA-256
-                </span>
             </div>
             <div class="flex items-center gap-3">
                 <a href="api-docs" target="_blank" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl transition">
-                    📄 API Swagger
+                    <i data-ic="file-text"></i> Documentação da API
                 </a>
-                <button onclick="fetchDashboard(true)" class="text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 p-2.5 rounded-full transition" title="Atualizar Dados">🔄</button>
+                <button onclick="fetchDashboard(true)" class="text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 p-2.5 rounded-full transition" title="Atualizar Dados"><i data-ic="refresh-cw"></i></button>
                 <button onclick="openPetModal()" class="brand-bg brand-hover text-white px-5 py-2.5 rounded-xl font-bold shadow-md hover:shadow-lg transition-all text-sm">+ Novo Animal</button>
             </div>
         </header>
 
         <!-- Navegação Mobile/Compacta -->
         <div class="flex md:hidden bg-white border-b border-slate-200 px-3 py-2 gap-2 overflow-x-auto shrink-0">
-            <button onclick="switchTab('dashboard')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">📊 Dashboard</button>
-            <button onclick="switchTab('animais')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">🐶 Animais</button>
-            <button onclick="switchTab('adocoes')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">🤝 Adoções</button>
-            <button onclick="switchTab('adotantes')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">👥 Adotantes</button>
-            <button onclick="switchTab('auditoria')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">🛡️ Auditoria</button>
+            <button onclick="switchTab('dashboard')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap"><i data-ic="layout-dashboard"></i> Dashboard</button>
+            <button onclick="switchTab('animais')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap"><i data-ic="dog"></i> Animais</button>
+            <button onclick="switchTab('adocoes')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap"><i data-ic="heart-handshake"></i> Adoções</button>
+            <button onclick="switchTab('adotantes')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap"><i data-ic="users"></i> Adotantes</button>
+            <button onclick="switchTab('auditoria')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap"><i data-ic="shield"></i> Auditoria</button>
         </div>
 
         <div class="flex-1 overflow-auto p-6 md:p-10 bg-slate-50">
@@ -144,22 +153,22 @@
             <div id="tab-dashboard" class="tab-content active max-w-6xl mx-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-4">🐶</div>
+                        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-4"><i data-ic="dog"></i></div>
                         <p class="text-sm text-slate-500 font-medium">Animais Disponíveis</p>
                         <p class="text-3xl font-extrabold text-slate-800" id="stat-pets">-</p>
                     </div>
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center text-xl mb-4">⏳</div>
+                        <div class="w-12 h-12 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center text-xl mb-4"><i data-ic="hourglass"></i></div>
                         <p class="text-sm text-slate-500 font-medium">Adoções em Análise</p>
                         <p class="text-3xl font-extrabold text-slate-800" id="stat-cand">-</p>
                     </div>
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xl mb-4">🎉</div>
+                        <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xl mb-4"><i data-ic="party-popper"></i></div>
                         <p class="text-sm text-slate-500 font-medium">Animais Adotados</p>
                         <p class="text-3xl font-extrabold text-slate-800" id="stat-adop">-</p>
                     </div>
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-                        <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xl mb-4">👥</div>
+                        <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xl mb-4"><i data-ic="users"></i></div>
                         <p class="text-sm text-slate-500 font-medium">Usuários Registrados</p>
                         <p class="text-3xl font-extrabold text-slate-800" id="stat-users">-</p>
                     </div>
@@ -168,10 +177,10 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="px-8 py-6 border-b border-slate-100 flex justify-between items-center">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-800">Candidatos Recentes (Matchs)</h2>
+                            <h2 class="text-lg font-bold text-slate-800">Pedidos recentes</h2>
                             <p class="text-xs text-slate-400">Fluxo: Pendente → Termo Enviado → Termo Assinado → Aprovado</p>
                         </div>
-                        <button onclick="switchTab('adocoes')" class="text-xs font-bold brand-color hover:underline">Ver todos →</button>
+                        <button onclick="switchTab('adocoes')" class="text-xs font-bold brand-color hover:underline">Ver todos</button>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left">
@@ -214,7 +223,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
                     <div>
                         <h2 class="text-2xl font-bold text-slate-800">Processos de Adoção e Chat</h2>
-                        <p class="text-xs text-slate-500">Gerencie solicitações, envie o Termo Digital SHA-256 e aprove adoções assinadas.</p>
+                        <p class="text-xs text-slate-500">Gerencie solicitações, envie o termo de adoção e aprove as adoções assinadas.</p>
                     </div>
                 </div>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -241,9 +250,9 @@
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
                     <div>
                         <h2 class="text-2xl font-bold text-slate-800">Usuários Cadastrados</h2>
-                        <p class="text-xs text-slate-500">Dados pessoais protegidos com mascaramento LGPD diretamente pelo servidor REST.</p>
+                        <p class="text-xs text-slate-500">Dados pessoais exibidos com mascaramento, conforme a LGPD.</p>
                     </div>
-                    <span class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">🔒 CPF Mascarado (LGPD)</span>
+                    <span class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100"><i data-ic="lock"></i> CPF mascarado</span>
                 </div>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="overflow-x-auto">
@@ -272,7 +281,7 @@
                         <h2 class="text-2xl font-bold text-slate-800">Logs de Auditoria & Segurança</h2>
                         <p class="text-xs text-slate-500">Registro imutável de acessos, assinaturas digitais e eventos críticos do sistema.</p>
                     </div>
-                    <button onclick="loadAuditLogs()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">🔄 Atualizar Logs</button>
+                    <button onclick="loadAuditLogs()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition"><i data-ic="refresh-cw"></i> Atualizar Logs</button>
                 </div>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="overflow-x-auto">
@@ -365,9 +374,9 @@
                         <input required id="p-img" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-red-400 outline-none bg-slate-50" placeholder="https://images.unsplash.com/...">
                         <div class="flex items-center gap-2 mt-2">
                             <span class="text-[11px] text-slate-400 font-medium">Sugestões rápidas:</span>
-                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">🐶 Cão</button>
-                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">🐱 Gato</button>
-                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">🐕 Caramelo</button>
+                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-ic="dog"></i> Cão</button>
+                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-ic="cat"></i> Gato</button>
+                            <button type="button" onclick="setQuickPhoto('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&q=80')" class="text-[11px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-ic="dog"></i> Caramelo</button>
                         </div>
                     </div>
 
@@ -400,10 +409,10 @@
         <div id="termo-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden backdrop-blur-sm p-4">
             <div class="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl">
                 <div class="flex items-center gap-3 mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl font-bold">📋</div>
+                    <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl font-bold"><i data-ic="file-text"></i></div>
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-800">Enviar Termo de Adoção</h2>
-                        <p class="text-xs text-slate-500">Documento Oficial com Assinatura Digital e Hash SHA-256</p>
+                        <p class="text-xs text-slate-500">Documento com assinatura digital</p>
                     </div>
                 </div>
 
@@ -418,10 +427,10 @@
 
                 <div class="space-y-2 mb-4 text-xs text-slate-600 bg-purple-50/50 p-4 rounded-xl border border-purple-100/60 max-h-36 overflow-y-auto">
                     <p class="font-bold text-purple-900 mb-1">Cláusulas do Termo:</p>
-                    <p>✓ <strong>1. Bem-estar:</strong> Alimentação adequada, água fresca e abrigo protegido.</p>
-                    <p>✓ <strong>2. Saúde:</strong> Vacinação em dia e assistência veterinária periódica.</p>
-                    <p>✓ <strong>3. Não Abandono:</strong> Proibição de repasse a terceiros sem autorização prévia.</p>
-                    <p>✓ <strong>4. Acompanhamento:</strong> Consentimento de 7 dias de adaptação com a ONG.</p>
+                    <p><i data-ic="check"></i> <strong>1. Bem-estar:</strong> Alimentação adequada, água fresca e abrigo protegido.</p>
+                    <p><i data-ic="check"></i> <strong>2. Saúde:</strong> Vacinação em dia e assistência veterinária periódica.</p>
+                    <p><i data-ic="check"></i> <strong>3. Não Abandono:</strong> Proibição de repasse a terceiros sem autorização prévia.</p>
+                    <p><i data-ic="check"></i> <strong>4. Acompanhamento:</strong> Consentimento de 7 dias de adaptação com a ONG.</p>
                 </div>
 
                 <div class="mb-5">
@@ -434,7 +443,7 @@
                 <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
                     <button type="button" onclick="closeTermoModal()" class="px-5 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold text-sm transition-all">Cancelar</button>
                     <button type="button" onclick="confirmarEnviarTermo()" id="btn-confirmar-termo" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2">
-                        <span>🚀</span> Enviar Termo Agora
+                        <i data-ic="send"></i> Enviar Termo Agora
                     </button>
                 </div>
             </div>
@@ -446,17 +455,17 @@
                 <div class="px-6 py-5 border-b border-slate-200 flex justify-between brand-bg text-white items-center">
                     <div>
                         <h3 class="font-extrabold text-lg" id="chat-title">Chat</h3>
-                        <p class="text-xs font-medium text-red-100" id="chat-subtitle">Comunicação ao Vivo via REST API</p>
+                        <p class="text-xs font-medium text-red-100" id="chat-subtitle">Conversa com o adotante</p>
                     </div>
                     <button onclick="closeChat()" class="text-3xl font-light hover:scale-110 transition-transform">&times;</button>
                 </div>
 
                 <div class="px-6 py-2.5 bg-purple-50 border-b border-purple-100 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 text-xs font-semibold text-purple-900">
-                        <span>📋</span> <span id="chat-termo-status">Termo de Adoção</span>
+                        <i data-ic="file-text"></i> <span id="chat-termo-status">Termo de Adoção</span>
                     </div>
                     <button onclick="abrirTermoModal(currentMatchId)" id="btn-enviar-termo-chat" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0">
-                        📋 Enviar Termo
+                        <i data-ic="file-text"></i> Enviar Termo
                     </button>
                 </div>
 
@@ -465,7 +474,7 @@
                 <div class="p-4 bg-white border-t border-slate-200">
                     <form onsubmit="event.preventDefault(); sendMsg();" class="flex gap-3">
                         <input id="chat-input" class="flex-1 border border-slate-300 focus:border-red-400 rounded-full px-5 text-sm outline-none transition-all" placeholder="Digite uma mensagem...">
-                        <button type="submit" class="brand-bg hover:bg-red-600 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-md transition-all shrink-0">➤</button>
+                        <button type="submit" class="brand-bg hover:bg-red-600 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-md transition-all shrink-0"><i data-ic="send"></i></button>
                     </form>
                 </div>
             </div>
@@ -517,7 +526,7 @@ function hideAuthGate() {
 function fillOngDemo() {
     document.getElementById('erp-email').value = 'admin@ong.com';
     document.getElementById('erp-password').value = 'admin';
-    showAuthGate('Credenciais da ONG Demo preenchidas. Clique em "Entrar no Painel ERP".', false);
+    showAuthGate('Conta de teste preenchida. Clique em Entrar.', false);
 }
 
 async function handleErpLogin() {
@@ -538,12 +547,12 @@ async function handleErpLogin() {
         updateSidebarUser();
         await fetchDashboard(true);
         startPolling();
-        showToast('Bem-vindo ao Painel ERP Web, ' + escapeHtml(res.usuario.nome) + '!');
+        showToast('Bem-vindo(a), ' + escapeHtml(res.usuario.nome) + '!');
     } catch (err) {
         showAuthGate((err && err.message) || 'E-mail ou senha inválidos.', true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Entrar no Painel ERP';
+        btn.textContent = 'Entrar';
     }
 }
 
@@ -588,7 +597,7 @@ function showToast(htmlMsg, isError = false) {
     const toast = document.createElement('div');
     toast.className = (isError ? 'bg-red-900 border-red-700' : 'bg-slate-900 border-slate-700') +
         ' text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-3 transform translate-y-4 opacity-0 transition-all duration-300 pointer-events-auto border';
-    toast.innerHTML = `<span class="text-xl">${isError ? '⚠️' : '🔔'}</span><div class="text-sm font-semibold">${htmlMsg}</div>`;
+    toast.innerHTML = `<span class="text-xl flex">${ic(isError ? 'circle-alert' : 'bell')}</span><div class="text-sm font-semibold">${htmlMsg}</div>`;
     container.appendChild(toast);
     setTimeout(() => { toast.classList.remove('translate-y-4', 'opacity-0'); }, 10);
     if (!isError) playChime();
@@ -610,7 +619,7 @@ function switchTab(tabId) {
         animais: 'Gestão de Animais',
         adocoes: 'Adoções e Matchs',
         adotantes: 'Usuários Registrados',
-        auditoria: 'Auditoria LGPD & Segurança'
+        auditoria: 'Auditoria e segurança'
     };
     document.getElementById('header-title').innerText = titles[tabId] || 'Visão Geral';
     if (tabId === 'auditoria') {
@@ -621,11 +630,11 @@ function switchTab(tabId) {
 }
 
 function getStatusBadge(status) {
-    if (status === 'termo_assinado') return '<span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full text-xs">✍️ Termo Assinado</span>';
-    if (status === 'termo_enviado') return '<span class="px-3 py-1 bg-purple-100 text-purple-800 font-bold rounded-full text-xs">📋 Termo Enviado</span>';
-    if (status === 'aprovado' || status === 'concluido') return '<span class="px-3 py-1 bg-green-100 text-green-700 font-bold rounded-full text-xs">✓ Aprovado</span>';
-    if (status === 'rejeitado') return '<span class="px-3 py-1 bg-red-100 text-red-700 font-bold rounded-full text-xs">✕ Rejeitado</span>';
-    return '<span class="px-3 py-1 bg-yellow-100 text-yellow-700 font-bold rounded-full text-xs">⏳ Pendente</span>';
+    if (status === 'termo_assinado') return '<span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full text-xs"><i data-ic="pen-line"></i> Termo Assinado</span>';
+    if (status === 'termo_enviado') return '<span class="px-3 py-1 bg-purple-100 text-purple-800 font-bold rounded-full text-xs"><i data-ic="file-text"></i> Termo Enviado</span>';
+    if (status === 'aprovado' || status === 'concluido') return '<span class="px-3 py-1 bg-green-100 text-green-700 font-bold rounded-full text-xs"><i data-ic="check"></i> Aprovado</span>';
+    if (status === 'rejeitado') return '<span class="px-3 py-1 bg-red-100 text-red-700 font-bold rounded-full text-xs"><i data-ic="x"></i> Rejeitado</span>';
+    return '<span class="px-3 py-1 bg-yellow-100 text-yellow-700 font-bold rounded-full text-xs"><i data-ic="hourglass"></i> Pendente</span>';
 }
 
 function getPetStatusPill(status) {
@@ -667,7 +676,7 @@ async function fetchDashboard(showManualFeedback = false) {
             users: Array.isArray(users) ? users : []
         };
 
-        document.getElementById('sidebar-api-status').textContent = '● API SQLite Online';
+        document.getElementById('sidebar-api-status').textContent = 'Sistema online';
 
         if (prevMatchCount !== -1 && appData.matches.length > prevMatchCount) {
             const newest = appData.matches[0];
@@ -683,7 +692,7 @@ async function fetchDashboard(showManualFeedback = false) {
         renderUsersTable();
 
         if (showManualFeedback) {
-            showToast('Dados atualizados com sucesso do banco SQLite.');
+            showToast('Dados atualizados.');
         }
     } catch (err) {
         console.error(err);
@@ -746,12 +755,12 @@ function renderPetsGrid() {
                 </div>
                 <div class="space-y-2 border-t border-slate-100 pt-3">
                     <a href="12-acompanhamento.html?petId=${encodeURIComponent(p.id)}" class="block w-full text-center bg-emerald-50 text-emerald-700 font-bold py-1.5 rounded-lg text-xs hover:bg-emerald-100 transition">
-                        🏥 RG Pet / Prontuário
+                        <i data-ic="building-2"></i> RG Pet / Prontuário
                     </a>
                     ${canEdit ? `
                     <div class="flex gap-2">
-                        <button onclick="editPet(${Number(p.id)})" class="flex-1 bg-blue-50 text-blue-700 font-bold py-1.5 rounded-lg text-xs hover:bg-blue-100 transition">✏️ Editar</button>
-                        <button onclick="deletePet(${Number(p.id)})" class="flex-1 bg-red-50 text-red-700 font-bold py-1.5 rounded-lg text-xs hover:bg-red-100 transition">🗑️ Excluir</button>
+                        <button onclick="editPet(${Number(p.id)})" class="flex-1 bg-blue-50 text-blue-700 font-bold py-1.5 rounded-lg text-xs hover:bg-blue-100 transition"><i data-ic="pencil"></i> Editar</button>
+                        <button onclick="deletePet(${Number(p.id)})" class="flex-1 bg-red-50 text-red-700 font-bold py-1.5 rounded-lg text-xs hover:bg-red-100 transition"><i data-ic="trash-2"></i> Excluir</button>
                     </div>` : `<div class="text-[11px] text-center text-slate-400 font-medium py-1">ONG: ${escapeHtml(p.ong_nome || 'Parceira')}</div>`}
                 </div>
             </div>
@@ -801,20 +810,20 @@ function renderMatchesTables() {
 
         dashRows += `<tr>${rowBase}
             <td class="px-8 py-4 text-right space-x-2 whitespace-nowrap">
-                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs">📋 Termo</button>` : ''}
-                ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs">✓ Aprovar</button>` : ''}
-                ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs">🏥 Prontuário</a>` : ''}
-                <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs">💬 Chat</button>
+                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs"><i data-ic="file-text"></i> Termo</button>` : ''}
+                ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs"><i data-ic="check"></i> Aprovar</button>` : ''}
+                ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs"><i data-ic="building-2"></i> Prontuário</a>` : ''}
+                <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs"><i data-ic="message-circle"></i> Chat</button>
             </td>
         </tr>`;
 
         adocRows += `<tr>${rowBase}
             <td class="px-8 py-4 text-right space-x-1.5 whitespace-nowrap">
-                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs" title="Enviar Termo de Adoção">📋 Termo</button>` : ''}
-                <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs" title="Abrir Chat">💬 Chat</button>
-                ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs" title="Aprovar Adoção">✓ Aprovar</button>` : ''}
-                ${!isFinal ? `<button onclick="setStatus(${Number(m.id)}, 'rejeitado')" class="bg-red-50 text-red-700 font-bold px-3 py-2 rounded-lg hover:bg-red-100 transition shadow-sm text-xs" title="Rejeitar Solicitação">✕</button>` : ''}
-                ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs">🏥 RG Pet</a>` : ''}
+                ${!isFinal ? `<button onclick="abrirTermoModal(${Number(m.id)})" class="bg-purple-50 text-purple-700 font-bold px-3 py-2 rounded-lg hover:bg-purple-100 transition shadow-sm text-xs" title="Enviar Termo de Adoção"><i data-ic="file-text"></i> Termo</button>` : ''}
+                <button onclick="openChat(${Number(m.id)})" class="bg-blue-50 text-blue-700 font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition shadow-sm text-xs" title="Abrir Chat"><i data-ic="message-circle"></i> Chat</button>
+                ${canApprove ? `<button onclick="setStatus(${Number(m.id)}, 'aprovado')" class="bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg hover:bg-emerald-700 transition shadow-sm text-xs" title="Aprovar Adoção"><i data-ic="check"></i> Aprovar</button>` : ''}
+                ${!isFinal ? `<button onclick="setStatus(${Number(m.id)}, 'rejeitado')" class="bg-red-50 text-red-700 font-bold px-3 py-2 rounded-lg hover:bg-red-100 transition shadow-sm text-xs" title="Rejeitar Solicitação"><i data-ic="x"></i></button>` : ''}
+                ${m.status === 'aprovado' ? `<a href="12-acompanhamento.html?matchId=${Number(m.id)}&petId=${encodeURIComponent(pId)}" class="inline-block bg-emerald-50 text-emerald-700 font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition shadow-sm text-xs"><i data-ic="building-2"></i> RG Pet</a>` : ''}
             </td>
         </tr>`;
     });
@@ -958,7 +967,7 @@ async function savePet() {
             showToast(`Dados de <strong>${escapeHtml(payload.nome)}</strong> atualizados com sucesso!`);
         } else {
             await PatinhasAPI.createPet(payload);
-            showToast(`<strong>${escapeHtml(payload.nome)}</strong> publicado no catálogo do app! 🐾`);
+            showToast(`<strong>${escapeHtml(payload.nome)}</strong> publicado no catálogo.`);
         }
         invalidateDbCache();
         closePetModal();
@@ -994,7 +1003,7 @@ async function setStatus(matchId, status) {
         await PatinhasAPI.atualizarStatusMatch(matchId, status);
         invalidateDbCache();
         if (status === 'aprovado') {
-            showToast('Adoção aprovada oficialmente! Custódia e Prontuário SHA-256 atualizados! 🎉');
+            showToast('Adoção aprovada. O prontuário foi atualizado.');
         } else {
             showToast('Solicitação atualizada para Rejeitado.');
         }
@@ -1021,7 +1030,7 @@ function abrirTermoModal(matchId) {
     document.getElementById('termo-pet-nome').innerText = pName;
     document.getElementById('termo-pet-img').src = getMatchPetImg(m);
     document.getElementById('termo-msg-custom').value =
-        `Olá, ${uName}! Parabéns! Analisamos seu perfil e disponibilizamos o Termo de Adoção Responsável oficial do(a) ${pName}. Leia as cláusulas com atenção e assine digitalmente para avançarmos! 🐾📋`;
+        `Olá, ${uName}! Parabéns! Analisamos seu perfil e disponibilizamos o Termo de Adoção Responsável oficial do(a) ${pName}. Leia as cláusulas com atenção e assine digitalmente para avançarmos.`;
 
     document.getElementById('termo-modal').classList.remove('hidden');
 }
@@ -1038,7 +1047,7 @@ async function confirmarEnviarTermo() {
     const btn = document.getElementById('btn-confirmar-termo');
     const originalHtml = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span> Enviando Termo...';
+    btn.innerHTML = '<i data-ic="hourglass"></i> Enviando Termo...';
 
     try {
         await PatinhasAPI.enviarTermo(matchId);
@@ -1047,7 +1056,7 @@ async function confirmarEnviarTermo() {
         }
         invalidateDbCache();
         closeTermoModal();
-        showToast('Termo de Adoção enviado com sucesso ao adotante! 📋');
+        showToast('Termo de adoção enviado ao adotante.');
         await fetchDashboard();
         openChat(matchId);
     } catch (err) {
@@ -1072,28 +1081,28 @@ function atualizarTermoBarChat(match) {
     }
 
     if (match.status === 'aprovado') {
-        statusEl.innerHTML = '<span class="text-green-700 font-bold">🎉 Adoção Aprovada Oficialmente</span>';
-        btnEl.textContent = '🏥 Ver Prontuário';
+        statusEl.innerHTML = '<span class="text-green-700 font-bold"><i data-ic="party-popper"></i> Adoção Aprovada Oficialmente</span>';
+        btnEl.textContent = 'Ver prontuário';
         btnEl.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
         btnEl.onclick = () => { window.location.href = `12-acompanhamento.html?matchId=${match.id}&petId=${encodeURIComponent(getMatchPetId(match))}`; };
     } else if (match.status === 'termo_assinado' || match.termo_assinado) {
-        statusEl.innerHTML = '<span class="text-emerald-700 font-bold">✍️ Termo Assinado pelo Adotante!</span>';
-        btnEl.textContent = '✓ Aprovar Adoção';
+        statusEl.innerHTML = '<span class="text-emerald-700 font-bold"><i data-ic="pen-line"></i> Termo Assinado pelo Adotante!</span>';
+        btnEl.textContent = 'Aprovar adoção';
         btnEl.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
         btnEl.onclick = () => setStatus(match.id, 'aprovado');
     } else if (match.status === 'termo_enviado' || match.termo_enviado) {
-        statusEl.innerHTML = '<span class="text-purple-700 font-bold">⏳ Termo Enviado (Aguardando Assinatura)</span>';
+        statusEl.innerHTML = '<span class="text-purple-700 font-bold"><i data-ic="hourglass"></i> Termo Enviado (Aguardando Assinatura)</span>';
         btnEl.textContent = 'Reenviar Termo';
         btnEl.className = 'bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
         btnEl.onclick = () => abrirTermoModal(match.id);
     } else if (match.status === 'rejeitado') {
-        statusEl.innerHTML = '<span class="text-red-700 font-bold">✕ Solicitação Encerrada</span>';
+        statusEl.innerHTML = '<span class="text-red-700 font-bold"><i data-ic="x"></i> Solicitação Encerrada</span>';
         btnEl.textContent = 'Encerrado';
         btnEl.className = 'bg-slate-300 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-lg cursor-default shrink-0';
         btnEl.onclick = null;
     } else {
         statusEl.textContent = 'Termo de Adoção não enviado';
-        btnEl.textContent = '📋 Enviar Termo';
+        btnEl.textContent = 'Enviar termo';
         btnEl.className = 'bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition shrink-0';
         btnEl.onclick = () => abrirTermoModal(match.id);
     }
@@ -1155,16 +1164,16 @@ async function loadChat() {
                 <div class="flex justify-start">
                     <div class="max-w-[85%] rounded-2xl p-4 bg-purple-50 border border-purple-200 text-slate-800 shadow-sm">
                         <div class="flex items-center gap-2 font-bold text-purple-900 text-sm mb-1">
-                            <span class="text-xl">📋</span> Termo de Adoção Responsável
+                            <i data-ic="file-text"></i> Termo de Adoção Responsável
                         </div>
                         <p class="text-xs text-slate-600 mb-2">Contrato Oficial enviado pela ONG para assinatura digital (${escapeHtml(m ? getMatchPetName(m) : 'Pet')}).</p>
                         ${isSigned ? `
                             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                                <span>✓</span> Termo Assinado Digitalmente
+                                <i data-ic="check"></i> Termo Assinado Digitalmente
                             </div>
                         ` : `
                             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">
-                                <span>⏳</span> Aguardando Assinatura do Candidato
+                                <i data-ic="hourglass"></i> Aguardando Assinatura do Candidato
                             </div>
                         `}
                         ${time ? `<div class="text-[10px] text-slate-400 text-right mt-2">${escapeHtml(time)}</div>` : ''}
@@ -1220,7 +1229,7 @@ function stopPolling() {
     if (!isAuthorizedOng()) {
         const user = getAuthUser();
         if (user && user.perfil === 'adotante') {
-            showAuthGate('Você está conectado em uma conta pessoal (Adotante). Faça login com a conta da ONG para acessar o ERP Web.', true);
+            showAuthGate('Você está conectado em uma conta pessoal (Adotante). Faça login com a conta da ONG para acessar o painel.', true);
         } else {
             showAuthGate('', false);
         }

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Criar conta · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -23,25 +24,25 @@
       Voltar
     </a>
 
-    <p style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:8px;">PASSO 1 DE 2</p>
+    <p style="font-size:12px;color:var(--primary);font-weight:700;letter-spacing:0.06em;margin-bottom:8px;">PASSO 1 DE 2</p>
     <div class="step-bar"><div class="step done"></div><div class="step"></div></div>
 
     <h2 class="section-title" style="font-size:24px;">Qual é o seu perfil?</h2>
-    <p class="section-sub">O controle de acesso (RBAC) será configurado conforme seu perfil.</p>
+    <p class="section-sub">Escolha como você vai usar o Patinhas. Dá para mudar depois.</p>
 
     <div id="cards" style="display:flex;flex-direction:column;gap:12px;">
       <a href="03-cadastro-dados.html" onclick="selecionarPerfil('adotante')" class="card" style="padding:20px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:16px;border:2px solid var(--border);transition:all 0.2s;">
-        <div style="width:52px;height:52px;border-radius:14px;background:rgba(255,107,53,0.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🏠</div>
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(255,107,53,0.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;color:var(--primary);"><i data-ic="heart-handshake"></i></div>
         <div>
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Quero Adotar (Perfil: Adotante)</h3>
-          <p style="font-size:13px;color:var(--text-2);line-height:1.4;">Estou buscando um pet para dar amor, conversar com a ONG e assinar o Termo Digital.</p>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Quero adotar</h3>
+          <p style="font-size:13px;color:var(--text-2);line-height:1.4;">Estou buscando um pet para dar amor, conversar com a ONG e assinar o termo de adoção.</p>
         </div>
       </a>
       <a href="03-cadastro-dados.html" onclick="selecionarPerfil('ong')" class="card" style="padding:20px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:16px;border:2px solid var(--border);transition:all 0.2s;">
-        <div style="width:52px;height:52px;border-radius:14px;background:rgba(6,214,160,0.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🏥</div>
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(6,214,160,0.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;color:#059669;"><i data-ic="building-2"></i></div>
         <div>
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Sou uma ONG / Protetor (Perfil: ONG)</h3>
-          <p style="font-size:13px;color:var(--text-2);line-height:1.4;">Cadastro animais, envio Termos de Adoção e aprovo ou rejeito solicitações.</p>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Sou uma ONG ou protetor</h3>
+          <p style="font-size:13px;color:var(--text-2);line-height:1.4;">Cadastro animais, envio termos de adoção e aprovo ou rejeito solicitações.</p>
         </div>
       </a>
     </div>

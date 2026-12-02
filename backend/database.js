@@ -605,17 +605,17 @@ function initDatabase() {
     `);
 
     insertMarco.run(
-      lucasId, 10, 'adocao_concluida', 'Boas-Vindas à Família! 🐾',
+      lucasId, 10, 'adocao_concluida', 'Boas-vindas à família',
       'Formalizou a adoção responsável da Mia e garantiu a ela um lar seguro e amoroso.',
       '🏠'
     );
     insertMarco.run(
-      lucasId, 10, 'primeira_consulta', 'Saúde em Primeiro Lugar 🩺',
+      lucasId, 10, 'primeira_consulta', 'Saúde em primeiro lugar',
       'Realizou a primeira consulta veterinária preventiva de check-up pós-adoção.',
       '⭐'
     );
     insertMarco.run(
-      lucasId, 10, 'peso_ideal', 'Curva de Crescimento Saudável 📈',
+      lucasId, 10, 'peso_ideal', 'Curva de crescimento saudável',
       'Mantém a curva de peso e a rotina nutricional rigorosamente monitorada.',
       '🏆'
     );
@@ -644,24 +644,24 @@ function initDatabase() {
     // Match 1: Thor (ID 4) com Lucas Aprígio -> Status: 'termo_enviado' (Pronto para o adotante assinar no App!)
     const m1 = insertMatch.run(4, lucasId, 'termo_enviado', 1, nowIso, 0, null, null, hojeStr);
     const m1Id = Number(m1.lastInsertRowid);
-    insertMsg.run(m1Id, ongId, 'ong', 'Olá, Lucas Aprígio! Ficamos muito felizes pelo seu interesse no(a) Thor! Como podemos te ajudar no processo de adoção? 🐾', 0, '14:20');
+    insertMsg.run(m1Id, ongId, 'ong', 'Olá, Lucas Aprígio! Ficamos muito felizes pelo seu interesse no(a) Thor! Como podemos te ajudar no processo de adoção?', 0, '14:20');
     insertMsg.run(m1Id, lucasId, 'user', 'Olá! Moro em casa com quintal grande e murado aqui em Natal e quero muito adotar o Thor!', 0, '14:22');
     insertMsg.run(m1Id, ongId, 'ong', 'Excelente, Lucas! Disponibilizamos abaixo o Termo Oficial de Adoção Responsável para leitura e assinatura digital.', 0, '14:24');
-    insertMsg.run(m1Id, ongId, 'ong', '📄 [TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de Thor.', 1, '14:25');
+    insertMsg.run(m1Id, ongId, 'ong', '[TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de Thor.', 1, '14:25');
 
     // Match 2: Bella (ID 5) com Maria Clara -> Status: 'termo_assinado' (Pronto para a ONG aprovar no Painel!)
     const m2 = insertMatch.run(5, mariaId, 'termo_assinado', 1, nowIso, 1, 'Maria Clara Costa', nowIso, hojeStr);
     const m2Id = Number(m2.lastInsertRowid);
-    insertMsg.run(m2Id, ongId, 'ong', 'Olá, Maria Clara! Que alegria ver seu interesse na Bella! 🐾', 0, '15:10');
+    insertMsg.run(m2Id, ongId, 'ong', 'Olá, Maria Clara! Que alegria ver seu interesse na Bella!', 0, '15:10');
     insertMsg.run(m2Id, mariaId, 'user', 'Oi! Meu apartamento é todo telado e trabalho em home office, ela terá companhia o dia inteiro.', 0, '15:12');
-    insertMsg.run(m2Id, ongId, 'ong', '📄 [TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de Bella.', 1, '15:15');
-    insertMsg.run(m2Id, mariaId, 'user', '✍️ Termo de Adoção Responsável assinado digitalmente com sucesso por Maria Clara Costa! Concordo com todas as cláusulas e com o período de adaptação de 7 dias.', 0, '15:18');
+    insertMsg.run(m2Id, ongId, 'ong', '[TERMO DE ADOÇÃO RESPONSÁVEL]\nClique no botão abaixo para ler o contrato e realizar a assinatura digital para adoção de Bella.', 1, '15:15');
+    insertMsg.run(m2Id, mariaId, 'user', 'Termo de Adoção Responsável assinado por Maria Clara Costa. Concordo com todas as cláusulas e com o período de adaptação de 7 dias.', 0, '15:18');
 
     // Match 3: Mia (ID 10) com Lucas Aprígio -> Status: 'aprovado' (Adoção concluída!)
     const m3 = insertMatch.run(10, lucasId, 'aprovado', 1, nowIso, 1, 'Lucas Aprígio da Silva', nowIso, hojeStr);
     const m3Id = Number(m3.lastInsertRowid);
     insertMsg.run(m3Id, gatilId, 'ong', 'Olá, Lucas! Recebemos sua assinatura digital do Termo de Adoção da Mia!', 0, '10:00');
-    insertMsg.run(m3Id, gatilId, 'ong', '🎉 Parabéns! Sua adoção de Mia foi OFICIALMENTE APROVADA pela ONG! Seu Certificado Digital de Guarda Responsável já está ativo! 🐾❤️', 0, '10:05');
+    insertMsg.run(m3Id, gatilId, 'ong', 'Parabéns! Sua adoção de Mia foi aprovada pela ONG. O certificado de guarda responsável já está ativo.', 0, '10:05');
 
     // Match 4: Chico (ID 15) com João Pedro -> Status: 'pendente' (Adoção iniciada)
     const m4 = insertMatch.run(15, joaoId, 'pendente', 0, null, 0, null, null, hojeStr);

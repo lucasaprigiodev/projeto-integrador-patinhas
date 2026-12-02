@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Filtros · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -21,16 +22,16 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
       <a href="javascript:history.back()" style="display:flex;align-items:center;gap:8px;color:var(--text-2);text-decoration:none;font-size:14px;font-weight:600;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
-        Filtros de Busca
+        Filtros
       </a>
       <button onclick="limpar()" style="color:var(--primary);font-size:13px;font-weight:700;background:none;border:none;cursor:pointer;">Limpar tudo</button>
     </div>
 
     <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:10px;">ESPÉCIE PREFERIDA</h3>
     <div style="display:flex;gap:8px;margin-bottom:24px;" id="especie">
-      <button onclick="selecionarFiltroRapido('todos', this)" class="chip chip-primary" data-val="todos" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">🐾 Todos</button>
-      <button onclick="selecionarFiltroRapido('Cachorro', this)" class="chip" data-val="Cachorro" style="padding:10px 16px;border:none;cursor:pointer;background:var(--surface-2);font-size:13.5px;">🐶 Cães</button>
-      <button onclick="selecionarFiltroRapido('Gato', this)" class="chip" data-val="Gato" style="padding:10px 16px;border:none;cursor:pointer;background:var(--surface-2);font-size:13.5px;">🐱 Gatos</button>
+      <button onclick="selecionarFiltroRapido('todos', this)" class="chip chip-primary" data-val="todos" style="padding:10px 16px;border:none;cursor:pointer;font-size:13.5px;">Todos</button>
+      <button onclick="selecionarFiltroRapido('Cachorro', this)" class="chip" data-val="Cachorro" style="padding:10px 16px;border:none;cursor:pointer;background:var(--surface-2);font-size:13.5px;display:inline-flex;gap:6px;"><i data-ic="dog"></i> Cães</button>
+      <button onclick="selecionarFiltroRapido('Gato', this)" class="chip" data-val="Gato" style="padding:10px 16px;border:none;cursor:pointer;background:var(--surface-2);font-size:13.5px;display:inline-flex;gap:6px;"><i data-ic="cat"></i> Gatos</button>
     </div>
 
     <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:10px;">PORTE</h3>
@@ -46,20 +47,20 @@
     <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:12px;">SAÚDE E COMPORTAMENTO</h3>
     <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
       <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;">
-        💉 Apenas vacinados e vermifugados
+        <span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-3);display:flex;font-size:18px;"><i data-ic="syringe"></i></span>Apenas vacinados e vermifugados</span>
         <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--primary);">
       </label>
       <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;">
-        ✂️ Apenas castrados
+        <span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-3);display:flex;font-size:18px;"><i data-ic="scissors"></i></span>Apenas castrados</span>
         <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--primary);">
       </label>
       <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;">
-        👶 Dócil com crianças e outros pets
+        <span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-3);display:flex;font-size:18px;"><i data-ic="baby"></i></span>Dócil com crianças e outros pets</span>
         <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--primary);">
       </label>
     </div>
 
-    <button onclick="aplicarFiltros()" class="btn btn-primary">Aplicar Filtros e Ver Pets</button>
+    <button onclick="aplicarFiltros()" class="btn btn-primary">Aplicar filtros</button>
   </div>
 </div>
 

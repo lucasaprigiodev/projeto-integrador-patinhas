@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Minhas Adoções · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -23,12 +24,12 @@
     <a href="04-meu-perfil.html" style="display:flex;align-items:center;color:var(--text-1);text-decoration:none;">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
     </a>
-    <h1 style="font-size:20px;font-weight:800;letter-spacing:-0.5px;">Minhas Solicitações de Adoção</h1>
+    <h1 style="font-size:20px;font-weight:800;letter-spacing:-0.5px;">Minhas solicitações</h1>
   </div>
 
   <!-- Tabs (Apenas Em Andamento e Aprovadas) -->
   <div style="display:flex;padding:0 20px;gap:0;border-bottom:1px solid var(--border);margin-bottom:0;">
-    <button onclick="showTab('pendente')" id="tab-pendente" style="flex:1;padding:12px 6px;border:none;background:none;font-size:13px;font-weight:700;color:var(--primary);border-bottom:2px solid var(--primary);cursor:pointer;">Em Andamento (0)</button>
+    <button onclick="showTab('pendente')" id="tab-pendente" style="flex:1;padding:12px 6px;border:none;background:none;font-size:13px;font-weight:700;color:var(--primary);border-bottom:2px solid var(--primary);cursor:pointer;">Em andamento (0)</button>
     <button onclick="showTab('concluido')" id="tab-concluido" style="flex:1;padding:12px 6px;border:none;background:none;font-size:13px;font-weight:600;color:var(--text-3);border-bottom:2px solid transparent;cursor:pointer;">Aprovadas (0)</button>
   </div>
 
@@ -77,18 +78,18 @@ async function initMeusProcessos() {
     if (emAndamento.length === 0) {
       pCont.innerHTML = `
         <div style="text-align:center;padding:40px 20px;">
-          <div style="font-size:48px;margin-bottom:12px;">🐾</div>
+          <div class="icon-tile" style="width:64px;height:64px;border-radius:20px;font-size:30px;margin-bottom:14px;">${ic('paw-print')}</div>
           <h3 style="font-size:16px;font-weight:800;color:var(--text-1);margin-bottom:6px;">Nenhum processo em andamento</h3>
-          <p style="font-size:13px;color:var(--text-3);margin-bottom:20px;line-height:1.5;">Você ainda não solicitou a adoção de nenhum pet. Explore os animais disponíveis e dê um Match!</p>
-          <a href="05-home-swipe.html" class="btn btn-primary" style="display:inline-block;padding:11px 22px;font-size:13px;text-decoration:none;">Explorar Pets Disponíveis 🐾</a>
+          <p style="font-size:13px;color:var(--text-3);margin-bottom:20px;line-height:1.5;">Você ainda não solicitou a adoção de nenhum pet. Explore os animais disponíveis e encontre o seu.</p>
+          <a href="05-home-swipe.html" class="btn btn-primary" style="display:inline-block;padding:11px 22px;font-size:13px;text-decoration:none;">Explorar pets disponíveis</a>
         </div>`;
     } else {
       emAndamento.slice().reverse().forEach(m => {
         const isSigned = m.status === 'termo_assinado' || m.termoAssinado;
         const isSent = m.status === 'termo_enviado' || m.termoEnviado;
         const badge = isSigned
-          ? '<span class="chip chip-success" style="font-size:10.5px;">✍️ Termo Assinado</span>'
-          : (isSent ? '<span class="chip" style="background:#EDE9FE;color:#5B21B6;font-size:10.5px;">📋 Assinar Termo</span>' : '<span class="chip" style="background:#FEF3C7;color:#92400E;font-size:10.5px;">⏳ Em Entrevista</span>');
+          ? '<span class="chip chip-success" style="font-size:10.5px;">Termo assinado</span>'
+          : (isSent ? '<span class="chip" style="background:#EDE9FE;color:#5B21B6;font-size:10.5px;">Assinar termo</span>' : '<span class="chip" style="background:#FEF3C7;color:#92400E;font-size:10.5px;">Em análise</span>');
 
         pCont.innerHTML += `
           <a href="10-chat-mensagem.html?matchId=${encodeURIComponent(m.id)}&petId=${encodeURIComponent(m.petId || '')}" style="text-decoration:none;color:inherit;">
@@ -99,8 +100,8 @@ async function initMeusProcessos() {
                   <h3 style="font-size:16px;font-weight:800;">${escapeHtml(m.petName)}</h3>
                   ${badge}
                 </div>
-                <p style="font-size:12px;color:var(--text-2);margin-bottom:4px;">📍 ONG Patinhas • Em processo de adoção</p>
-                <p style="font-size:11.5px;color:var(--primary);font-weight:700;">Toque para abrir o chat da adoção →</p>
+                <p style="font-size:12px;color:var(--text-2);margin-bottom:4px;">ONG Patinhas · Em processo de adoção</p>
+                <p style="font-size:11.5px;color:var(--primary);font-weight:700;display:flex;align-items:center;gap:4px;">Abrir conversa ${ic('chevron-right')}</p>
               </div>
             </div>
           </a>`;
@@ -112,9 +113,9 @@ async function initMeusProcessos() {
     if (concluidos.length === 0) {
       cCont.innerHTML = `
         <div style="text-align:center;padding:40px 20px;">
-          <div style="font-size:48px;margin-bottom:12px;">🏆</div>
+          <div class="icon-tile" style="width:64px;height:64px;border-radius:20px;font-size:30px;margin-bottom:14px;">${ic('house')}</div>
           <h3 style="font-size:16px;font-weight:800;color:var(--text-1);margin-bottom:6px;">Nenhuma adoção concluída ainda</h3>
-          <p style="font-size:13px;color:var(--text-3);margin-bottom:20px;line-height:1.5;">Quando uma ONG aprovar seu termo de adoção responsável, o bichinho e a carteira digital RG Pet aparecerão aqui!</p>
+          <p style="font-size:13px;color:var(--text-3);margin-bottom:20px;line-height:1.5;">Quando uma ONG aprovar seu termo de adoção responsável, o pet e o RG Pet aparecem aqui.</p>
         </div>`;
     } else {
       concluidos.forEach(m => {
@@ -123,9 +124,9 @@ async function initMeusProcessos() {
             <div class="card" style="display:flex;gap:14px;padding:14px;margin-bottom:12px;align-items:center;background:#F0FDF4;border:1px solid #BBF7D0;">
               <img src="${escapeHtml(m.petImg || '')}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=80';" style="width:68px;height:68px;border-radius:14px;object-fit:cover;flex-shrink:0;">
               <div style="flex:1;">
-                <h3 style="font-size:16px;font-weight:800;color:#15803D;">${escapeHtml(m.petName)} 🎉</h3>
-                <p style="font-size:12px;color:#166534;margin-top:2px;">Adoção Oficialmente Aprovada!</p>
-                <p style="font-size:11.5px;color:#059669;font-weight:700;margin-top:4px;">🪪 Ver Carteira RG Pet Digital →</p>
+                <h3 style="font-size:16px;font-weight:800;color:#15803D;">${escapeHtml(m.petName)}</h3>
+                <p style="font-size:12px;color:#166534;margin-top:2px;">Adoção aprovada</p>
+                <p style="font-size:11.5px;color:#059669;font-weight:700;margin-top:4px;display:flex;align-items:center;gap:4px;">Ver RG Pet ${ic('chevron-right')}</p>
               </div>
             </div>
           </a>`;
