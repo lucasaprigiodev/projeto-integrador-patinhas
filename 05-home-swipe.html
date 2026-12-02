@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Descobrir · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
   <style>
     .phone { transform: translateZ(0); will-change: transform; }
     #cardStack { contain: layout paint; will-change: transform; }
     .filter-pill {
+      display: inline-flex; align-items: center; gap: 5px;
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 12px;
@@ -34,10 +36,10 @@
   <!-- Banner Visão ONG -->
   <div id="ongPreviewBanner" style="display:none;background:linear-gradient(135deg,#7C3AED,#6D28D9);color:white;padding:8px 16px;font-size:12px;font-weight:700;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.15);position:relative;z-index:99;">
     <div style="display:flex;align-items:center;gap:6px;">
-      <span>👀</span>
-      <span>Visão do Catálogo (Modo ONG)</span>
+      <i data-ic="eye"></i>
+      <span>Visualizando como adotante</span>
     </div>
-    <a href="15-painel-ong.html" style="color:white;text-decoration:none;font-size:11px;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,0.22);font-weight:700;">Voltar ao Painel ➜</a>
+    <a href="15-painel-ong.html" style="color:white;text-decoration:none;font-size:11px;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,0.22);font-weight:700;">Voltar ao painel</a>
   </div>
 
   <div class="statusbar" style="color:var(--text-1);">
@@ -52,21 +54,21 @@
   <!-- Header -->
   <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 20px 8px;">
     <div>
-      <h1 style="font-size:22px;font-weight:800;letter-spacing:-0.5px;">Descobrir 🐾</h1>
+      <h1 style="font-size:22px;font-weight:800;letter-spacing:-0.6px;">Descobrir</h1>
       <p id="petCounterLabel" style="font-size:12px;color:var(--text-3);margin-top:2px;">Natal, RN • Carregando pets...</p>
     </div>
     <div style="display:flex;gap:8px;">
-      <button onclick="resetarVistos()" title="Rever todos os pets" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;">🔄</button>
-      <a href="06-filtros.html" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:17px;">⚙️</a>
+      <button onclick="resetarVistos()" title="Rever todos os pets" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);border:none;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:var(--text-1);"><i data-ic="refresh-cw"></i></button>
+      <a href="06-filtros.html" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;color:var(--text-1);" title="Filtros"><i data-ic="sliders-horizontal"></i></a>
     </div>
   </div>
 
   <!-- Quick Filter Bar (Inovação Pet-Tech) -->
   <div style="display:flex;gap:8px;padding:0 20px 10px;overflow-x:auto;scrollbar-width:none;">
-    <button class="filter-pill active" data-filter="todos" onclick="setQuickFilter('todos', this)">🐾 Todos</button>
-    <button class="filter-pill" data-filter="Cachorro" onclick="setQuickFilter('Cachorro', this)">🐶 Cães</button>
-    <button class="filter-pill" data-filter="Gato" onclick="setQuickFilter('Gato', this)">🐱 Gatos</button>
-    <button class="filter-pill" data-filter="Pequeno" onclick="setQuickFilter('Pequeno', this)">📏 Porte Pequeno</button>
+    <button class="filter-pill active" data-filter="todos" onclick="setQuickFilter('todos', this)">Todos</button>
+    <button class="filter-pill" data-filter="Cachorro" onclick="setQuickFilter('Cachorro', this)"><i data-ic="dog"></i> Cães</button>
+    <button class="filter-pill" data-filter="Gato" onclick="setQuickFilter('Gato', this)"><i data-ic="cat"></i> Gatos</button>
+    <button class="filter-pill" data-filter="Pequeno" onclick="setQuickFilter('Pequeno', this)">Porte pequeno</button>
   </div>
 
   <!-- Card stack -->
@@ -76,9 +78,9 @@
 
   <!-- Action buttons -->
   <div style="display:flex;justify-content:center;align-items:center;gap:16px;padding:12px 0 4px;">
-    <button id="btnSkip" onclick="swipeCard('left')" style="width:56px;height:56px;border-radius:50%;border:2px solid #FFE0E8;background:white;font-size:24px;cursor:pointer;box-shadow:var(--shadow-md);transition:all 0.2s;display:flex;align-items:center;justify-content:center;">✖</button>
-    <button onclick="goToDetails()" style="width:44px;height:44px;border-radius:50%;border:2px solid #E0F0FF;background:white;font-size:19px;cursor:pointer;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;" title="Ficha Completa">ℹ️</button>
-    <button id="btnLike" onclick="swipeCard('right')" style="width:56px;height:56px;border-radius:50%;border:2px solid #C8F5C8;background:white;font-size:24px;cursor:pointer;box-shadow:var(--shadow-md);transition:all 0.2s;display:flex;align-items:center;justify-content:center;">❤️</button>
+    <button id="btnSkip" onclick="swipeCard('left')" style="width:56px;height:56px;border-radius:50%;border:2px solid #FFE0E8;background:white;font-size:24px;cursor:pointer;box-shadow:var(--shadow-md);transition:all 0.2s;display:flex;align-items:center;justify-content:center;color:#EF476F;"><i data-ic="x" style="stroke-width:2.5"></i></button>
+    <button onclick="goToDetails()" style="width:44px;height:44px;border-radius:50%;border:2px solid #E0F0FF;background:white;font-size:19px;cursor:pointer;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;color:#3B82F6;" title="Ficha completa"><i data-ic="info"></i></button>
+    <button id="btnLike" onclick="swipeCard('right')" style="width:56px;height:56px;border-radius:50%;border:2px solid #C8F5C8;background:white;font-size:24px;cursor:pointer;box-shadow:var(--shadow-md);transition:all 0.2s;display:flex;align-items:center;justify-content:center;color:#10B981;"><i data-ic="heart" class="ic-fill"></i></button>
   </div>
 
   <div class="navbar"><a href="05-home-swipe.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg><span>Descobrir</span></a><a href="09-chat-lista.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Mensagens</span></a><a href="04-meu-perfil.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Perfil</span></a></div>
@@ -215,7 +217,7 @@ function buildCard(pet, zIndex) {
   const scale = 1 - (zIndex * 0.04);
   const translateY = zIndex * 10;
   const score = getMatchScore(pet);
-  const speciesIcon = (pet.species || pet.especie || '').toLowerCase().includes('gat') ? '🐱' : '🐶';
+  const speciesIcon = (pet.species || pet.especie || '').toLowerCase().includes('gat') ? ic('cat') : ic('dog');
   const sizeLabel = pet.size || pet.porte || 'Médio';
   const breedLabel = pet.breed || pet.raca || 'SRD';
 
@@ -231,27 +233,27 @@ function buildCard(pet, zIndex) {
     <!-- Top Badges: Compatibilidade IA + Porte -->
     <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;">
       <span style="background:rgba(16,185,129,0.92);backdrop-filter:blur(6px);color:white;font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
-        ✨ ${score}% Compatível
+        ${score}% compatível
       </span>
-      <span style="background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);color:white;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;">
+      <span style="background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);color:white;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;">
         ${speciesIcon} ${sizeLabel}
       </span>
     </div>
 
-    <div id="like-badge-${zIndex}" style="position:absolute;top:52px;left:24px;background:#06D6A0;color:white;font-weight:800;font-size:22px;padding:8px 18px;border-radius:12px;border:3px solid white;opacity:0;transform:rotate(-15deg);transition:opacity 0.2s;">ADOTAR ❤️</div>
-    <div id="nope-badge-${zIndex}" style="position:absolute;top:52px;right:24px;background:#EF476F;color:white;font-weight:800;font-size:22px;padding:8px 18px;border-radius:12px;border:3px solid white;opacity:0;transform:rotate(15deg);transition:opacity 0.2s;">PASSAR ✖</div>
+    <div id="like-badge-${zIndex}" style="position:absolute;top:52px;left:24px;background:#06D6A0;color:white;font-weight:800;font-size:22px;padding:8px 18px;border-radius:12px;border:3px solid white;opacity:0;transform:rotate(-15deg);transition:opacity 0.2s;">ADOTAR</div>
+    <div id="nope-badge-${zIndex}" style="position:absolute;top:52px;right:24px;background:#EF476F;color:white;font-weight:800;font-size:22px;padding:8px 18px;border-radius:12px;border:3px solid white;opacity:0;transform:rotate(15deg);transition:opacity 0.2s;">PASSAR</div>
 
     <div style="position:absolute;bottom:0;left:0;right:0;padding:20px;background:linear-gradient(transparent,rgba(0,0,0,0.7) 40%,rgba(0,0,0,0.92));display:flex;justify-content:space-between;align-items:flex-end;">
       <div style="flex:1;min-width:0;padding-right:10px;">
         <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-          ${pet.vacinado !== false ? '<span style="background:rgba(16,185,129,0.35);backdrop-filter:blur(4px);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">💉 Vacinado</span>' : '<span style="background:rgba(245,158,11,0.5);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">💉 Vacina pendente</span>'}
-          ${pet.castrado !== false ? '<span style="background:rgba(59,130,246,0.35);backdrop-filter:blur(4px);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">🩺 Castrado</span>' : '<span style="background:rgba(245,158,11,0.5);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">🩺 Castração pendente</span>'}
+          ${pet.vacinado !== false ? '<span style="background:rgba(16,185,129,0.35);backdrop-filter:blur(4px);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">Vacinado</span>' : '<span style="background:rgba(245,158,11,0.5);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">Vacina pendente</span>'}
+          ${pet.castrado !== false ? '<span style="background:rgba(59,130,246,0.35);backdrop-filter:blur(4px);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">Castrado</span>' : '<span style="background:rgba(245,158,11,0.5);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">Castração pendente</span>'}
           <span style="background:rgba(255,107,53,0.85);color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;">${escapeHtml(breedLabel)}</span>
         </div>
         <h2 style="color:white;font-size:25px;font-weight:800;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(pet.name || pet.nome || 'Pet')}, ${escapeHtml(pet.age || pet.idade || '1 ano')}</h2>
-        <p style="color:rgba(255,255,255,0.82);font-size:12.5px;margin-bottom:0;">📍 ${escapeHtml(pet.dist || pet.distancia || '3km')} • ${escapeHtml(pet.ong || pet.ong_nome || 'ONG Patinhas')}</p>
+        <p style="color:rgba(255,255,255,0.82);font-size:12.5px;margin-bottom:0;display:flex;align-items:center;gap:4px;">${ic('map-pin')} ${escapeHtml(pet.dist || pet.distancia || '3km')} • ${escapeHtml(pet.ong || pet.ong_nome || 'ONG Patinhas')}</p>
       </div>
-      <button onclick="event.stopPropagation(); window.location.href='07-detalhes-pet.html?id=${pet.id}'" style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.25);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,0.5);color:white;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;" title="Ver Ficha Completa">ℹ️</button>
+      <button onclick="event.stopPropagation(); window.location.href='07-detalhes-pet.html?id=${pet.id}'" style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.25);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,0.5);color:white;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;" title="Ver ficha completa">${ic('info')}</button>
     </div>`;
   return card;
 }
@@ -284,7 +286,7 @@ async function swipeCard(dir) {
   const authUser = (typeof getAuthUser === 'function') ? getAuthUser() : null;
   const isONG = authUser ? (authUser.perfil === 'ong' || authUser.perfil === 'admin') : (localStorage.getItem('isONG') === 'true');
   if (dir === 'right' && isONG) {
-    showApiToast('error', '⚠️ Modo ONG: você está vendo o app como adotante. Curtidas e pedidos de adoção são só para contas de adotantes.', 4000);
+    showApiToast('error', 'Você está vendo o app como adotante. Curtidas e pedidos de adoção são só para contas de adotantes.', 4000);
     card.style.transition = 'transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94)';
     card.style.transform = '';
     const likeBadge = card.querySelector('[id^="like-badge"]');
@@ -323,13 +325,13 @@ async function swipeCard(dir) {
 function showEmpty() {
   stack.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:24px;">
-      <div style="font-size:56px;margin-bottom:12px;">🐾</div>
-      <h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">Você viu todos os pets deste filtro!</h3>
+      <div class="icon-tile" style="width:72px;height:72px;border-radius:22px;font-size:34px;margin-bottom:14px;">${ic('paw-print')}</div>
+      <h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">Você viu todos os pets deste filtro</h3>
       <p style="color:var(--text-2);font-size:13.5px;margin-bottom:18px;line-height:1.5;">
         Quer rever os animais disponíveis ou trocar o filtro de busca?
       </p>
       <button onclick="resetarVistos()" class="btn btn-primary" style="max-width:240px;padding:12px 20px;font-size:14px;">
-        🔄 Rever Pets Disponíveis
+        Rever pets disponíveis
       </button>
     </div>`;
 }

@@ -1,5 +1,12 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* Tipografia própria (OFL-1.1), servida localmente para funcionar também offline no app Android:
+   Figtree para a interface e Bricolage Grotesque para títulos e marca. */
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/figtree-400.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/figtree-500.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/figtree-600.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/figtree-700.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/figtree-800.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('fonts/bricolage-grotesque-latin.woff2') format('woff2'); }
 
 :root {
   --primary: #FF5A5F;
@@ -23,6 +30,9 @@
   --radius-md: 16px;
   --radius-lg: 24px;
   --radius-xl: 32px;
+  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -33,10 +43,43 @@ body {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-1);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'tnum' 0;
 }
+
+/* Títulos com a fonte de marca; números alinhados em contadores e tabelas */
+h1, h2, h3, .section-title, .display { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+p { text-wrap: pretty; }
+.num, table { font-variant-numeric: tabular-nums; }
+code, .mono { font-family: var(--font-mono); }
+::selection { background: rgba(255, 90, 95, 0.22); }
+
+/* Ícones (Lucide, ver icons.js): herdam a cor e o tamanho do texto ao redor */
+.ic {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+  stroke-width: 2;
+}
+i[data-ic] { display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; }
+.ic-lg { width: 1.25em; height: 1.25em; }
+.ic-fill { fill: currentColor; }
+.ic-thin { stroke-width: 1.75; }
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(255, 90, 95, 0.10);
+  color: var(--primary);
+}
+.ic-inline { display: inline-flex; align-items: center; gap: 6px; }
 
 .phone {
   width: 390px;
@@ -67,6 +110,9 @@ body {
 }
 .statusbar .time { font-weight: 700; }
 .statusbar .icons { display: flex; gap: 4px; align-items: center; }
+/* A barra simulada (hora e ícones de sinal falsos) não aparece: só o espaço do topo é mantido */
+.statusbar { height: 20px; padding: 0; }
+.statusbar > * { display: none; }
 
 .scroll-content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .scroll-content::-webkit-scrollbar { display: none; }
@@ -108,12 +154,13 @@ body {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
   text-decoration: none;
   display: block;
   text-align: center;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.1px;
 }
+.btn .ic { width: 18px; height: 18px; vertical-align: -0.2em; margin-right: 6px; }
 .btn:active { transform: scale(0.98); }
 .btn-primary {
   background-color: var(--primary);
@@ -144,24 +191,28 @@ body {
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 17px;
+  font-size: 18px;
+  color: var(--text-3);
+  display: flex;
   pointer-events: none;
 }
+.input-wrap:focus-within .input-icon { color: var(--primary); }
 .input-group input, .input-group select, .input-group textarea {
   width: 100%;
   padding: 14px 14px 14px 46px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   font-size: 15px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
   background: var(--surface);
   color: var(--text-1);
   transition: border-color 0.2s;
   -webkit-appearance: none;
 }
-.input-group input:focus, .input-group select:focus {
+.input-group input:focus, .input-group select:focus, .input-group textarea:focus {
   outline: none;
   border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255, 90, 95, 0.14);
 }
 
 /* Cards */
@@ -238,6 +289,8 @@ body {
   0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
   100% { transform: translateY(900px) rotate(720deg); opacity: 0; }
 }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ic-spin { animation: spin 0.9s linear infinite; }
 .anim-fade-up { animation: fadeInUp 0.4s ease both; }
 
 /* Performance & Fluidity Optimizations */
@@ -348,9 +401,9 @@ html.is-native .statusbar > * { display: none; }
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   font-size: 15px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
   background: var(--surface);
   color: var(--text-1);
   resize: vertical;
 }
-.input:focus { outline: none; border-color: var(--primary); }
+.input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 90, 95, 0.14); }

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Perfil · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -21,10 +22,10 @@
   <div style="background:linear-gradient(135deg,var(--primary),#D9480F);padding:20px 24px 36px;text-align:center;">
     <div style="position:relative;display:inline-block;">
       <img id="profileAvatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80" class="avatar" style="width:78px;height:78px;border:3px solid white;border-radius:50%;object-fit:cover;">
-      <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;background:#10B981;color:white;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;">✓</div>
+      <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;background:#10B981;color:white;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:13px;"><i data-ic="check" style="stroke-width:3"></i></div>
     </div>
     <h2 id="profileName" style="color:white;font-size:20px;font-weight:800;margin-top:8px;">Lucas Aprígio</h2>
-    <p id="profileRole" style="color:rgba(255,255,255,0.85);font-size:12.5px;">Tutor Verificado • Natal, RN</p>
+    <p id="profileRole" style="color:rgba(255,255,255,0.85);font-size:12.5px;">Tutor verificado · Natal, RN</p>
     <div style="display:flex;justify-content:center;gap:28px;margin-top:14px;">
       <div style="text-align:center;"><span id="countMatches" style="color:white;font-size:18px;font-weight:900;">-</span><br><span style="color:rgba(255,255,255,0.75);font-size:11px;">Matches</span></div>
       <div style="width:1px;background:rgba(255,255,255,0.25);"></div>
@@ -37,38 +38,38 @@
   <div class="scroll-content" style="padding:20px;background:var(--surface);border-radius:24px 24px 0 0;margin-top:-18px;position:relative;">
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
       <a href="14-meus-anuncios.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
-        <div style="width:40px;height:40px;background:rgba(255,107,53,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">🐾</div>
+        <div style="width:40px;height:40px;background:rgba(255,107,53,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--primary);"><i data-ic="clipboard-list"></i></div>
         <div style="flex:1;">
-          <div style="font-weight:700;font-size:14.5px;">Minhas Solicitações de Adoção</div>
+          <div style="font-weight:700;font-size:14.5px;">Minhas solicitações de adoção</div>
           <div style="font-size:11.5px;color:var(--text-3);">Acompanhe seus matches e processos em andamento</div>
         </div>
-        <span style="color:var(--text-3);font-size:18px;">›</span>
+        <span style="color:var(--text-3);font-size:18px;display:flex;"><i data-ic="chevron-right"></i></span>
       </a>
       <a href="12-acompanhamento.html" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
-        <div style="width:40px;height:40px;background:rgba(16,185,129,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">🪪</div>
+        <div style="width:40px;height:40px;background:rgba(16,185,129,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#059669;"><i data-ic="id-card"></i></div>
         <div style="flex:1;">
-          <div style="font-weight:700;font-size:14.5px;">RG Pet & Hub Vitalício de Saúde</div>
+          <div style="font-weight:700;font-size:14.5px;">RG Pet e saúde</div>
           <div style="font-size:11.5px;color:var(--text-3);">Prontuário clínico, vacinas, curva de peso e marcos</div>
         </div>
-        <span style="color:var(--text-3);font-size:18px;">›</span>
+        <span style="color:var(--text-3);font-size:18px;display:flex;"><i data-ic="chevron-right"></i></span>
       </a>
       <a id="linkPainelOng" href="15-painel-ong.html" style="display:none;text-decoration:none;color:inherit;align-items:center;gap:14px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);">
-        <div style="width:40px;height:40px;background:rgba(124,58,237,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">🏥</div>
+        <div style="width:40px;height:40px;background:rgba(124,58,237,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#7C3AED;"><i data-ic="building-2"></i></div>
         <div style="flex:1;">
-          <div style="font-weight:700;font-size:14.5px;">Acessar Painel da ONG</div>
+          <div style="font-weight:700;font-size:14.5px;">Painel da ONG</div>
           <div style="font-size:11.5px;color:var(--text-3);">Gerenciar solicitações, enviar termos e aprovar</div>
         </div>
-        <span style="color:var(--text-3);font-size:18px;">›</span>
+        <span style="color:var(--text-3);font-size:18px;display:flex;"><i data-ic="chevron-right"></i></span>
       </a>
     </div>
 
     <div id="secaoFavoritos" style="display:none;margin-bottom:20px;">
-      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">❤️ Meus favoritos</h3>
+      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Meus favoritos</h3>
       <div id="listaFavoritos" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;"></div>
     </div>
 
-    <a href="01-login.html" onclick="if(window.PatinhasAPI) PatinhasAPI.clearAuthSession();" class="btn btn-outline">Sair da Conta</a>
-    <p style="text-align:center;color:var(--text-3);font-size:11px;margin-top:12px;">Patinhas Solidárias v3.1 • 🔒 Dados protegidos por LGPD & SHA-256</p>
+    <a href="01-login.html" onclick="if(window.PatinhasAPI) PatinhasAPI.clearAuthSession();" class="btn btn-outline">Sair da conta</a>
+    <p style="text-align:center;color:var(--text-3);font-size:11px;margin-top:12px;">Patinhas · versão 3.1</p>
   </div>
   <div class="navbar"><a href="05-home-swipe.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg><span>Descobrir</span></a><a href="09-chat-lista.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Mensagens</span></a><a href="04-meu-perfil.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Perfil</span></a></div>
 </div>
@@ -93,7 +94,7 @@ async function initProfile() {
   const uName = (user && user.nome) || localStorage.getItem('userName') || 'Lucas Aprígio';
   document.getElementById('profileName').innerText = uName;
   if (user && user.email) {
-    const badgeRole = user.perfil === 'ong' ? 'ONG Parceira' : (user.perfil === 'protetor' ? 'Protetor Verificado' : 'Tutor Verificado');
+    const badgeRole = user.perfil === 'ong' ? 'ONG Parceira' : (user.perfil === 'protetor' ? 'Protetor verificado' : 'Tutor verificado');
     document.getElementById('profileRole').innerText = `${badgeRole} • ${user.email}`;
   }
 

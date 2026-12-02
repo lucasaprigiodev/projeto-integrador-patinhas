@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Login · Patinhas</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="icons.js"></script>
 </head>
 <body>
 
@@ -22,8 +23,8 @@
 
       <!-- Logo -->
       <div style="text-align:center; margin-bottom:28px;">
-        <div style="width:76px;height:76px;background:var(--primary);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 8px 24px rgba(255,90,95,0.35);font-size:36px;animation:pulse 2s infinite;">🐾</div>
-        <h1 style="font-size:28px;font-weight:800;color:var(--text-1);letter-spacing:-0.8px;">Patinhas</h1>
+        <div style="width:76px;height:76px;background:var(--primary);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 8px 24px rgba(255,90,95,0.35);color:#fff;font-size:38px;"><i data-ic="paw-print"></i></div>
+        <h1 style="font-size:32px;font-weight:700;color:var(--text-1);letter-spacing:-1px;">Patinhas</h1>
         <p style="color:var(--text-2);font-size:14px;margin-top:4px;">Conectando corações e patinhas</p>
       </div>
 
@@ -34,37 +35,38 @@
       <div class="input-group">
         <label>E-mail</label>
         <div class="input-wrap">
-          <span class="input-icon">✉️</span>
+          <span class="input-icon"><i data-ic="mail"></i></span>
           <input type="email" id="email" placeholder="lucas@ifrn.edu.br" value="lucas@ifrn.edu.br">
         </div>
       </div>
       <div class="input-group">
         <label>Senha</label>
         <div class="input-wrap">
-          <span class="input-icon">🔒</span>
+          <span class="input-icon"><i data-ic="lock"></i></span>
           <input type="password" id="senha" placeholder="••••••••" value="123456">
         </div>
       </div>
-      <p style="text-align:right;margin:-10px 0 18px;font-size:13px;color:var(--primary);font-weight:600;cursor:pointer;" onclick="preencherDemoOng()">Entrar como ONG (Demo)</p>
+      <p style="text-align:right;margin:-10px 0 18px;font-size:13px;color:var(--primary);font-weight:600;cursor:pointer;" onclick="preencherDemoOng()">Entrar como ONG</p>
 
       <button id="btn-login" class="btn btn-primary" onclick="fazerLogin()">Entrar</button>
 
       <div class="divider">ou</div>
 
       <button class="btn btn-ghost" onclick="window.location.href='02-cadastro-tipo.html'">
-        ✨ &nbsp;Criar Nova Conta
+        Criar nova conta
       </button>
 
       <p style="text-align:center;color:var(--text-2);font-size:13px;margin-top:20px;">
         Não tem conta? <a href="02-cadastro-tipo.html" style="color:var(--primary);font-weight:700;">Cadastre-se</a>
       </p>
     </div>
-    <p style="text-align:center;color:var(--text-3);font-size:11px;padding-bottom:16px;line-height:1.6;">
-      ONG: <b>admin@ong.com</b> (senha: admin)<br>
-      Admin: <b>admin@patinhas.org.br</b> (senha: admin123)<br>
-      Adotante: <b>lucas@ifrn.edu.br</b> (senha: 123456)<br>
-      <a href="#" onclick="configurarServidorApi(); return false;" style="color:var(--text-3);text-decoration:underline;">⚙️ Servidor da API</a>
-    </p>
+    <details style="text-align:center;color:var(--text-3);font-size:11.5px;padding:0 28px 16px;line-height:1.7;">
+      <summary style="cursor:pointer;list-style:none;font-weight:600;">Contas de teste</summary>
+      ONG: <b>admin@ong.com</b> · admin<br>
+      Admin: <b>admin@patinhas.org.br</b> · admin123<br>
+      Adotante: <b>lucas@ifrn.edu.br</b> · 123456<br>
+      <a href="#" onclick="configurarServidorApi(); return false;" style="color:var(--text-3);display:inline-flex;align-items:center;gap:4px;margin-top:4px;"><i data-ic="settings"></i> Configurar servidor</a>
+    </details>
   </div>
 </div>
 
@@ -86,13 +88,18 @@ function showFeedback(type, text) {
     box.style.color = '#047857';
     box.style.border = '1px solid #A7F3D0';
   }
-  box.textContent = text;
+  const icone = { loading: 'loader-circle', error: 'circle-alert', success: 'circle-check' }[type];
+  box.style.display = 'flex';
+  box.style.gap = '8px';
+  box.style.alignItems = 'flex-start';
+  box.innerHTML = (window.ic ? ic(icone) : '') + '<span></span>';
+  box.lastChild.textContent = text;
 }
 
 function preencherDemoOng() {
   document.getElementById('email').value = 'admin@ong.com';
   document.getElementById('senha').value = 'admin';
-  showFeedback('loading', 'Credenciais da ONG preenchidas. Clique em Entrar.');
+  showFeedback('loading', 'Conta de teste da ONG preenchida. Toque em Entrar.');
 }
 
 async function fazerLogin() {
@@ -101,19 +108,19 @@ async function fazerLogin() {
   const btn = document.getElementById('btn-login');
 
   if (!email || !senha) {
-    showFeedback('error', '⚠️ Informe seu e-mail e sua senha para autenticar.');
+    showFeedback('error', 'Informe seu e-mail e sua senha.');
     return;
   }
 
   btn.disabled = true;
-  btn.textContent = '⏳ Autenticando no servidor...';
-  showFeedback('loading', '⏳ Validando credenciais junto à API REST (POST /api/auth/login)...');
+  btn.textContent = 'Entrando...';
+  showFeedback('loading', 'Verificando suas credenciais...');
 
   try {
-    // 1. Tenta autenticar no servidor próprio Node.js + SQLite
+    // Autentica no servidor (POST /api/auth/login)
     const res = await PatinhasAPI.login(email, senha);
-    showFeedback('success', `✅ Bem-vindo(a), ${res.usuario.nome}! Redirecionando...`);
-    btn.textContent = '✅ Autenticado!';
+    showFeedback('success', `Bem-vindo(a), ${res.usuario.nome}!`);
+    btn.textContent = 'Tudo certo';
 
     // ONG/Admin vão ao painel; quem já adotou abre em "Meus Pets"; os demais em "Descobrir"
     const destino = await PatinhasAPI.getHomePageForUser(res.usuario);
@@ -122,9 +129,9 @@ async function fazerLogin() {
     btn.disabled = false;
     btn.textContent = 'Entrar';
     if (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 429) {
-      showFeedback('error', `⚠️ ${err.message || 'Credenciais inválidas.'}`);
+      showFeedback('error', err.message || 'E-mail ou senha incorretos.');
     } else {
-      showFeedback('error', '⚠️ Não foi possível conectar ao servidor API REST. Certifique-se de que o backend está em execução.');
+      showFeedback('error', 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
     }
   }
 }
