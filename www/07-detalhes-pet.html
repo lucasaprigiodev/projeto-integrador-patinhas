@@ -45,26 +45,24 @@
     <div id="petHealthChips" style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;">
       <span class="chip chip-primary" id="chipVacinado">Vacinado</span>
       <span class="chip chip-success" id="chipCastrado">Castrado</span>
-      <span class="chip chip-accent">Adora carinho</span>
-      <span class="chip" id="petSizeChip">Porte Médio</span>
     </div>
 
     <!-- Stats row -->
     <div style="display:flex;gap:10px;margin-bottom:20px;">
       <div style="flex:1;background:var(--surface-2);border-radius:var(--radius-sm);padding:14px;text-align:center;">
         <div style="font-size:20px;margin-bottom:6px;color:var(--primary);display:flex;justify-content:center;"><i data-ic="ruler"></i></div>
-        <div id="petWeightStat" style="font-weight:700;font-size:15px;">Saudável</div>
+        <div id="petStatPorte" style="font-weight:700;font-size:15px;">—</div>
         <div style="font-size:11px;color:var(--text-3);">Porte</div>
       </div>
       <div style="flex:1;background:var(--surface-2);border-radius:var(--radius-sm);padding:14px;text-align:center;">
-        <div style="font-size:20px;margin-bottom:6px;color:var(--primary);display:flex;justify-content:center;"><i data-ic="smile"></i></div>
-        <div style="font-weight:700;font-size:15px;">Dócil</div>
-        <div style="font-size:11px;color:var(--text-3);">Humor</div>
+        <div style="font-size:20px;margin-bottom:6px;color:var(--primary);display:flex;justify-content:center;"><i data-ic="venus-and-mars"></i></div>
+        <div id="petStatSexo" style="font-weight:700;font-size:15px;">—</div>
+        <div style="font-size:11px;color:var(--text-3);">Sexo</div>
       </div>
       <div style="flex:1;background:var(--surface-2);border-radius:var(--radius-sm);padding:14px;text-align:center;">
-        <div style="font-size:20px;margin-bottom:6px;color:var(--primary);display:flex;justify-content:center;"><i data-ic="house"></i></div>
-        <div style="font-weight:700;font-size:15px;">Família</div>
-        <div style="font-size:11px;color:var(--text-3);">Ambiente</div>
+        <div style="font-size:20px;margin-bottom:6px;color:var(--primary);display:flex;justify-content:center;"><i data-ic="calendar"></i></div>
+        <div id="petStatIdade" style="font-weight:700;font-size:15px;">—</div>
+        <div style="font-size:11px;color:var(--text-3);">Idade</div>
       </div>
     </div>
 
@@ -87,7 +85,7 @@
       <!-- Linha do Tempo Resumida do Prontuário -->
       <div id="prontuarioResumoList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
 
-      <a id="lnkVerProntuarioCompleto" href="12-acompanhamento.html" style="font-size:12px;font-weight:700;color:var(--primary);text-decoration:none;display:flex;align-items:center;gap:4px;">
+      <a id="lnkVerProntuarioCompleto" href="12-acompanhamento.html" style="font-size:12px;font-weight:700;color:var(--primary);text-decoration:none;display:none;align-items:center;gap:4px;">
         <span>Ver histórico completo no RG Pet</span><i data-ic="arrow-right"></i>
       </a>
     </div>
@@ -148,12 +146,27 @@ let currentPet = null;
 
 async function initPet() {
   const db = await loadDb(true);
-  currentPet = (db.pets || []).find(p => p.id == petId) || (db.pets || [])[0];
-  if(!currentPet) return;
+  currentPet = (db.pets || []).find(p => p.id == petId) || null;
+  if (!currentPet) {
+    document.getElementById('btnQueroAdotar').style.display = 'none';
+    const esconder = el => { if (el) el.style.display = 'none'; };
+    esconder(document.getElementById('petHealthChips'));
+    esconder(document.getElementById('petStatPorte').closest('div[style*="surface-2"]').parentElement);
+    esconder(document.getElementById('boxResgateInfo').parentElement);
+    esconder(document.getElementById('petOngBoxName').closest('div[style*="surface-2"]'));
+    esconder(document.getElementById('petAboutTitle'));
+    esconder(document.getElementById('petDist'));
+    esconder(document.getElementById('petOng'));
+    document.getElementById('btnFavorito').style.display = 'none';
+    document.getElementById('petName').innerText = 'Pet não encontrado';
+    document.getElementById('petSubtitle').innerText = 'Ele pode ter sido removido do catálogo.';
+    document.getElementById('petAboutText').innerText = '';
+    return;
+  }
 
   document.getElementById('petHeroImg').src = currentPet.img;
   document.getElementById('petName').innerText = currentPet.name;
-  document.getElementById('petSubtitle').innerText = `${currentPet.breed} • ${currentPet.age} • ${currentPet.gender || 'Macho'}`;
+  document.getElementById('petSubtitle').innerText = [currentPet.breed, currentPet.age].filter(Boolean).join(' • ');
   document.getElementById('petDist').innerHTML = `${ic('map-pin')} A ${escapeHtml(currentPet.dist || '2km')}`;
   document.getElementById('petOng').innerText = currentPet.ong || 'ONG Patinhas';
   document.getElementById('petAboutTitle').innerText = `Sobre o(a) ${currentPet.name}`;
@@ -162,10 +175,9 @@ async function initPet() {
 
   configurarAcaoPrincipal(db);
   atualizarBotaoFavorito();
-  if(currentPet.size) {
-    document.getElementById('petSizeChip').innerText = currentPet.size;
-    document.getElementById('petWeightStat').innerText = currentPet.size;
-  }
+  document.getElementById('petStatPorte').innerText = currentPet.size || '—';
+  document.getElementById('petStatSexo').innerText = currentPet.gender || '—';
+  document.getElementById('petStatIdade').innerText = currentPet.age || '—';
 
   // Dados de Resgate e Saúde
   if (currentPet.local_resgate) {
@@ -244,6 +256,7 @@ function configurarAcaoPrincipal(db) {
   if (user && (user.perfil === 'ong' || user.perfil === 'admin' || String(currentPet.ong_id) === uid)) {
     const dono = String(currentPet.ong_id) === uid || user.perfil === 'admin';
     if (dono) {
+      document.getElementById('lnkVerProntuarioCompleto').style.display = 'flex';
       btn.textContent = 'Gerenciar no painel';
       btn.onclick = () => { window.location.href = '15-painel-ong.html'; };
     } else {
@@ -254,6 +267,13 @@ function configurarAcaoPrincipal(db) {
 
   meuPedido = (db.matches || []).find(m =>
     String(m.petId) === String(currentPet.id) && String(m.adotante_id || m.userId || '') === uid) || null;
+
+  // O histórico completo (RG Pet) só abre para quem adotou este pet
+  if (meuPedido && meuPedido.status === 'aprovado') {
+    const lnk = document.getElementById('lnkVerProntuarioCompleto');
+    lnk.href = `12-acompanhamento.html?petId=${encodeURIComponent(currentPet.id)}&matchId=${encodeURIComponent(meuPedido.id)}`;
+    lnk.style.display = 'flex';
+  }
 
   // M2: pet já adotado
   if (currentPet.status === 'adotado') {

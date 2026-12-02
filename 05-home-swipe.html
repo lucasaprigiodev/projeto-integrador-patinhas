@@ -59,7 +59,7 @@
     </div>
     <div style="display:flex;gap:8px;">
       <button onclick="resetarVistos()" title="Rever todos os pets" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);border:none;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:var(--text-1);"><i data-ic="refresh-cw"></i></button>
-      <a href="06-filtros.html" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;color:var(--text-1);" title="Filtros"><i data-ic="sliders-horizontal"></i></a>
+      <a href="06-filtros.html" style="width:38px;height:38px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;color:var(--text-1);position:relative;" title="Filtros"><i data-ic="sliders-horizontal"></i><span id="filtroAtivoDot" style="display:none;position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--primary);border:2px solid var(--surface-2);"></span></a>
     </div>
   </div>
 
@@ -124,6 +124,26 @@ function resetarVistos() {
   loadPets(true);
 }
 
+// Preferências da tela Filtros (porte, distância e saúde)
+function lerPreferencias() {
+  try { return JSON.parse(localStorage.getItem('patinhas_filtros') || '{}') || {}; } catch (_) { return {}; }
+}
+function temPreferencias() {
+  const f = lerPreferencias();
+  return Boolean((f.portes && f.portes.length) || f.distMax || f.vacinado || f.castrado);
+}
+function passaNasPreferencias(p) {
+  const f = lerPreferencias();
+  if (f.portes && f.portes.length && !f.portes.includes(p.size || p.porte)) return false;
+  if (f.distMax) {
+    const km = parseFloat(String(p.dist || p.distancia || '').replace(',', '.'));
+    if (!isNaN(km) && km > f.distMax) return false;
+  }
+  if (f.vacinado && (p.vacinado === false || p.vermifugado === false)) return false;
+  if (f.castrado && p.castrado === false) return false;
+  return true;
+}
+
 function applyFilterAndRender() {
   const userSwiped = new Set(getSwipedPetIds());
   const authUser = (typeof getAuthUser === 'function') ? getAuthUser() : null;
@@ -145,6 +165,7 @@ function applyFilterAndRender() {
     clearSwipedPetIds();
   }
 
+  baseList = baseList.filter(passaNasPreferencias);
   if (activeQuickFilter === 'Cachorro') {
     pets = baseList.filter(p => (p.species || p.especie || 'Cachorro').toLowerCase().includes('cachorr') || (p.species || p.especie || '').toLowerCase().includes('cão'));
   } else if (activeQuickFilter === 'Gato') {
@@ -156,7 +177,8 @@ function applyFilterAndRender() {
   }
 
   // Se o filtro específico ficou vazio mas temos pets desse filtro no catálogo geral, recupera
-  if (pets.length === 0 && allAvailablePets.length > 0) {
+  // (só quando não há preferências da tela Filtros, para não mostrar pets fora do que a pessoa pediu)
+  if (pets.length === 0 && allAvailablePets.length > 0 && !temPreferencias()) {
     if (activeQuickFilter === 'Cachorro') {
       pets = allAvailablePets.filter(p => (p.species || p.especie || 'Cachorro').toLowerCase().includes('cachorr') || (p.species || p.especie || '').toLowerCase().includes('cão'));
     } else if (activeQuickFilter === 'Gato') {
@@ -169,6 +191,8 @@ function applyFilterAndRender() {
   }
 
   current = 0;
+  const dot = document.getElementById('filtroAtivoDot');
+  if (dot) dot.style.display = temPreferencias() ? 'block' : 'none';
   const counterEl = document.getElementById('petCounterLabel');
   const remaining = Math.max(0, pets.length - current);
   if (counterEl) {
@@ -207,16 +231,9 @@ async function loadPets(force = true) {
   }
 }
 
-function getMatchScore(pet) {
-  if (pet.matchScore) return pet.matchScore;
-  const scores = [98, 96, 95, 94, 97, 92, 93, 95, 96, 99];
-  return scores[(Number(pet.id) || 1) % scores.length];
-}
-
 function buildCard(pet, zIndex) {
   const scale = 1 - (zIndex * 0.04);
   const translateY = zIndex * 10;
-  const score = getMatchScore(pet);
   const speciesIcon = (pet.species || pet.especie || '').toLowerCase().includes('gat') ? ic('cat') : ic('dog');
   const sizeLabel = pet.size || pet.porte || 'Médio';
   const breedLabel = pet.breed || pet.raca || 'SRD';
@@ -230,11 +247,8 @@ function buildCard(pet, zIndex) {
   card.id = 'card-' + zIndex;
   card.style.cssText = `position:absolute;inset:0;border-radius:24px;background-color:#1E293B;background-image:url('${safeImg}');background-position:center;background-size:cover;box-shadow:0 12px 36px rgba(0,0,0,0.22);transform:scale(${scale}) translateY(${translateY}px);transition:transform 0.3s ease;cursor:${zIndex===0?'grab':'default'};user-select:none;z-index:${10-zIndex};overflow:hidden;`;
   card.innerHTML = `
-    <!-- Top Badges: Compatibilidade IA + Porte -->
-    <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;">
-      <span style="background:rgba(16,185,129,0.92);backdrop-filter:blur(6px);color:white;font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,0.2);">
-        ${score}% compatível
-      </span>
+    <!-- Selo de porte -->
+    <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:flex-end;align-items:center;pointer-events:none;">
       <span style="background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);color:white;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;">
         ${speciesIcon} ${sizeLabel}
       </span>
@@ -323,6 +337,16 @@ async function swipeCard(dir) {
 }
 
 function showEmpty() {
+  if (temPreferencias()) {
+    stack.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:24px;">
+      <div class="icon-tile" style="width:72px;height:72px;border-radius:22px;font-size:34px;margin-bottom:14px;">${ic('sliders-horizontal')}</div>
+      <h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">Nenhum pet com esses filtros</h3>
+      <p style="color:var(--text-2);font-size:13.5px;margin-bottom:18px;line-height:1.5;">Tente aumentar a distância ou liberar mais portes.</p>
+      <a href="06-filtros.html" class="btn btn-primary" style="max-width:240px;padding:12px 20px;font-size:14px;">Ajustar filtros</a>
+    </div>`;
+    return;
+  }
   stack.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:24px;">
       <div class="icon-tile" style="width:72px;height:72px;border-radius:22px;font-size:34px;margin-bottom:14px;">${ic('paw-print')}</div>

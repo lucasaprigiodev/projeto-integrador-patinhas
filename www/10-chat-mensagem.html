@@ -25,7 +25,7 @@
     
     <!-- Ícone da ONG -->
     <div style="position:relative;flex-shrink:0;">
-      <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF6B35,#E8590C);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(255,107,53,0.3);border:2px solid white;">
+      <div id="chatAvatar" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF6B35,#E8590C);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(255,107,53,0.3);border:2px solid white;overflow:hidden;">
         <span style="font-size:22px;color:white;display:flex;"><i data-ic="paw-print"></i></span>
       </div>
       <div style="position:absolute;bottom:0;right:0;width:12px;height:12px;background:var(--success);border-radius:50%;border:2px solid white;"></div>
@@ -33,7 +33,7 @@
     
     <div style="flex:1;min-width:0;">
       <div id="chatOngName" style="font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ONG Patinhas</div>
-      <div style="font-size:12px;color:var(--success);font-weight:600;">Atendimento da ONG</div>
+      <div id="chatSubtitulo" style="font-size:12px;color:var(--success);font-weight:600;">Atendimento da ONG</div>
     </div>
     
     <div style="display:flex;gap:12px;">
@@ -135,7 +135,7 @@
       <button id="btnVerPetPerfil" onclick="goToPetProfileFromChat()" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:var(--surface-2);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
         <i data-ic="paw-print" style="font-size:18px"></i> Ver perfil do pet
       </button>
-      <button onclick="desfazerMatch()" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:#FEE2E2;color:#DC2626;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;text-align:left;">
+      <button id="btnCancelarPedido" onclick="desfazerMatch()" style="display:flex;align-items:center;gap:12px;padding:14px;border:none;background:#FEE2E2;color:#DC2626;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;text-align:left;">
         <i data-ic="trash-2" style="font-size:18px"></i> Cancelar pedido de adoção
       </button>
       <button onclick="closeMenuModal()" class="btn btn-ghost" style="margin-top:8px;">Cancelar</button>
@@ -152,6 +152,18 @@ let matchId = requestedMatchId || localStorage.getItem('lastMatchId');
 let petId = requestedPetId || localStorage.getItem('lastPetId');
 const isONG = localStorage.getItem('isONG') === 'true';
 const sender = isONG ? 'ong' : 'user';
+document.addEventListener('DOMContentLoaded', () => {
+  if (!isONG) return;
+  const bar = document.getElementById('quickRepliesBar');
+  const estilo = bar.querySelector('button').getAttribute('style');
+  bar.innerHTML = ['Podemos agendar uma visita?', 'Enviei o termo de adoção pelo app.', 'Como o pet está se adaptando?']
+    .map(t => `<button style="${estilo}"></button>`).join('');
+  bar.querySelectorAll('button').forEach((b, i) => {
+    const t = ['Podemos agendar uma visita?', 'Enviei o termo de adoção pelo app.', 'Como o pet está se adaptando?'][i];
+    b.textContent = t.replace(' pelo app.', '').replace('?', '');
+    b.onclick = () => sendQuickReply(t);
+  });
+});
 let currentPetId = null;
 let currentDb = null;
 let lastRenderedChatKey = "";
@@ -251,9 +263,10 @@ async function loadChat(forceRefresh = false) {
             };
             
             const pet = (json.pets || []).find(p => String(p.id) === String(match.petId));
+            const ROTULO_STATUS = { pendente: 'Pedido em análise', termo_enviado: 'Termo enviado', termo_assinado: 'Termo assinado', aprovado: 'Adoção concluída', rejeitado: 'Pedido não aprovado' };
             if(pet) {
-                document.getElementById('bannerPetDesc').innerText = `${pet.breed || ''} • ${pet.age || ''} • Adoção em andamento`;
-                if(pet.ong) {
+                document.getElementById('bannerPetDesc').innerText = [pet.breed, pet.age, ROTULO_STATUS[match.status]].filter(Boolean).join(' • ');
+                if(pet.ong && !isONG) {
                     document.getElementById('chatOngName').innerText = pet.ong;
                     document.getElementById('modalOngName').innerText = pet.ong;
                 }
@@ -306,6 +319,15 @@ async function loadChat(forceRefresh = false) {
                 btnAssinarPinned.innerText = 'Acompanhar';
                 btnAssinarPinned.style.background = '#059669';
                 btnAssinarPinned.href = `12-acompanhamento.html?petId=${currentPetId}&matchId=${match.id}`;
+            } else if (isSent && isONG) {
+                pinnedBanner.style.display = 'flex';
+                pinnedBanner.style.background = 'linear-gradient(135deg,#FAF5FF,#F3E8FF)';
+                pinnedBanner.style.borderBottom = '1.5px solid #D8B4FE';
+                pinnedTitle.innerText = 'Termo enviado';
+                pinnedTitle.style.color = '#6B21A8';
+                pinnedSub.innerText = 'Aguardando a assinatura do adotante';
+                pinnedSub.style.color = '#7E22CE';
+                btnAssinarPinned.style.display = 'none';
             } else if (isSent) {
                 pinnedBanner.style.display = 'flex';
                 pinnedBanner.style.background = 'linear-gradient(135deg,#FAF5FF,#F3E8FF)';
@@ -319,6 +341,24 @@ async function loadChat(forceRefresh = false) {
                 btnAssinarPinned.href = `11-contrato.html?petId=${currentPetId}&matchId=${match.id}`;
             } else {
                 pinnedBanner.style.display = 'none';
+            }
+
+            // Visão da ONG: a conversa é com o adotante e as ações são de avaliação, não de assinatura
+            if (isONG) {
+                document.getElementById('chatOngName').innerText = match.userName || 'Adotante';
+                document.getElementById('chatSubtitulo').innerText = 'Adotante';
+                document.getElementById('chatAvatar').innerHTML = `<img src="${avatarDoUsuario({ nome: match.userName, avatar_url: match.userAvatar })}" alt="" style="width:100%;height:100%;object-fit:cover;">`;
+                document.getElementById('btnCancelarPedido').style.display = 'none';
+                if (match.status === 'rejeitado') {
+                    btnAssinarPinned.style.display = 'none';
+                    pinnedSub.innerText = 'Esta conversa fica guardada só para consulta.';
+                } else if (match.status === 'aprovado') {
+                    pinnedSub.innerText = 'Use esta conversa para acompanhar o tutor.';
+                } else if (isSigned) {
+                    pinnedSub.innerText = 'Pronto para a sua aprovação';
+                    btnAssinarPinned.innerText = 'Avaliar';
+                    btnAssinarPinned.href = '15-painel-ong.html';
+                }
             }
         }
         
@@ -375,8 +415,12 @@ async function loadChat(forceRefresh = false) {
                           ${ic('circle-check')} Termo assinado digitalmente
                         </div>
                         <a href="12-acompanhamento.html?petId=${termoPetId}&matchId=${matchId}" style="display:block;text-align:center;font-size:12px;font-weight:700;color:#7C3AED;text-decoration:none;padding:6px;">
-                          Ver acompanhamento de 7 dias
+                          Ver RG Pet
                         </a>
+                      ` : isONG ? `
+                        <div style="background:#F5F3FF;border:1px solid #DDD6FE;color:#5B21B6;font-size:12px;font-weight:700;padding:10px 14px;border-radius:12px;display:flex;align-items:center;gap:6px;">
+                          ${ic('hourglass')} Aguardando a assinatura do adotante
+                        </div>
                       ` : `
                         <a href="11-contrato.html?matchId=${matchId}&petId=${termoPetId}" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#7C3AED;color:white;font-weight:700;font-size:13px;padding:12px;border-radius:12px;text-decoration:none;box-shadow:0 4px 10px rgba(124,58,237,0.3);text-align:center;">
                           ${ic('pen-line')} Ler e assinar o termo
