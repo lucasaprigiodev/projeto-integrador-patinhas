@@ -597,6 +597,26 @@ function initDatabase() {
       JSON.stringify({ peso_kg: 3.8 }),
       '2024-11-01', null, 'Lucas Aprígio (Tutor)', null, 'Em casa', 0, 'publico'
     );
+    // Acompanhamento contínuo da Mia em datas relativas ao dia em que o banco é criado,
+    // para a carteira de saúde sempre ter histórico recente, doses em dia e uma pendência
+    const diaRel = (dias) => new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+    const eventosMia = [
+      ['peso', 'Registro de Peso: 3.9 kg', 'Pesagem em casa.', { peso_kg: 3.9 }, -330, null, null, null, 'Em casa'],
+      ['vacina', 'Vacina: V4 Felina', 'Reforço anual da quádrupla felina.', { vacina: 'V4 Felina', lote: 'FV-20931' }, -330, 35, 'Dr. Marcos Santos', 'CRMV/RN 1990', 'Clínica Gatos & Focinhos'],
+      ['vacina', 'Vacina: Antirrábica', 'Dose anual contra a raiva.', { vacina: 'Antirrábica', lote: 'AR-77812' }, -330, 35, 'Dr. Marcos Santos', 'CRMV/RN 1990', 'Clínica Gatos & Focinhos'],
+      ['peso', 'Registro de Peso: 4.0 kg', 'Pesagem em casa.', { peso_kg: 4.0 }, -240, null, null, null, 'Em casa'],
+      ['vermifugo', 'Vermífugo: Drontal Gatos', 'Um comprimido, conforme o peso.', { vermifugo: 'Drontal Gatos' }, -190, -10, null, null, 'Em casa'],
+      ['peso', 'Registro de Peso: 4.2 kg', 'Pesagem em casa.', { peso_kg: 4.2 }, -150, null, null, null, 'Em casa'],
+      ['consulta', 'Consulta: Check-up anual', 'Exame clínico completo, dentes e pelagem saudáveis. Manter ração e atividade.', { motivo: 'Check-up anual', peso_kg: 4.1 }, -60, 120, 'Dr. Marcos Santos', 'CRMV/RN 1990', 'Clínica Gatos & Focinhos'],
+      ['peso', 'Registro de Peso: 4.1 kg', 'Pesagem em casa.', { peso_kg: 4.1 }, -12, null, null, null, 'Em casa']
+    ];
+    for (const [tipo, titulo, descricao, dados, dias, proxDias, prof, crmv, clinica] of eventosMia) {
+      insertProntuario.run(
+        10, custodiaMiaTutorId, lucasId, tipo, titulo, descricao, JSON.stringify(dados),
+        diaRel(dias), proxDias === null ? null : diaRel(proxDias), prof || 'Lucas Aprígio (Tutor)', crmv, clinica, 0, 'publico'
+      );
+    }
+    db.prepare('UPDATE animais SET peso_atual_kg = 4.1 WHERE id = 10').run();
 
     // 6. Marcos do Tutor (Engajamento Pós-Adoção para Lucas Aprígio)
     const insertMarco = db.prepare(`

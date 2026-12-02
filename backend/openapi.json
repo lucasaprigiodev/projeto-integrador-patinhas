@@ -1801,7 +1801,7 @@
           "6. Prontuário Veterinário"
         ],
         "summary": "Consultar histórico clínico e linha do tempo de resgate (Transparência Completa)",
-        "description": "Aberto a interessados e tutores para visualização de vacinas, exames, castração e curva de peso.",
+        "description": "Aberto a interessados e tutores para visualização de vacinas, exames, castração e curva de peso. Inclui resumo_saude: peso atual e variação, série de pesagens, vacinas aplicadas/atrasadas, último vermífugo, última consulta e a lista de cuidados (próximas doses e retornos) com situação atrasado, proximo ou agendado.",
         "parameters": [
           {
             "name": "id",
@@ -2150,6 +2150,7 @@
                     "enum": [
                       "peso",
                       "vacina",
+                      "vermifugo",
                       "consulta",
                       "observacao"
                     ],
@@ -2166,6 +2167,34 @@
                   "observacao": {
                     "type": "string",
                     "example": "Pet muito ativo e saudável"
+                  },
+                  "data": {
+                    "type": "string",
+                    "format": "date",
+                    "example": "2026-11-30"
+                  },
+                  "vermifugo_nome": {
+                    "type": "string",
+                    "example": "Drontal Gatos"
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "description": "Motivo da consulta (vira o título do registro).",
+                    "example": "Check-up anual"
+                  },
+                  "proxima_dose": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Próxima dose ou retorno (AAAA-MM-DD).",
+                    "example": "2027-01-15"
+                  },
+                  "veterinario": {
+                    "type": "string",
+                    "example": "Dr. Marcos Santos"
+                  },
+                  "clinica": {
+                    "type": "string",
+                    "example": "Clínica Gatos & Focinhos"
                   }
                 }
               }

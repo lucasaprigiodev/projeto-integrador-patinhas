@@ -11,11 +11,18 @@
     .pet-card-hero { position: relative; height: clamp(150px, 26vh, 200px); }
     .pet-card-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .pet-card-hero .faixa { position: absolute; inset: auto 0 0 0; padding: 28px 16px 12px; background: linear-gradient(to top, rgba(0,0,0,0.65), transparent); color: white; }
-    .acoes-rapidas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .acao-rapida { border: 1px solid var(--border); background: var(--surface-2); border-radius: 14px; padding: 10px 4px; font-size: 12px; font-weight: 700; color: var(--text-1); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: inherit; }
+    .acoes-rapidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .saude-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .saude-mini > div { background: var(--surface-2); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+    .saude-mini .k { font-size: 10.5px; font-weight: 700; color: var(--text-3); display: flex; align-items: center; gap: 4px; }
+    .saude-mini .v { font-size: 14px; font-weight: 900; color: var(--text-1); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .saude-mini .s { font-size: 10.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .saude-mini .s.alerta { color: #B91C1C; font-weight: 700; }
+    .acao-rapida { border: 1px solid var(--border); background: var(--surface-2); border-radius: 14px; padding: 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--text-1); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: inherit; }
     .acao-rapida span { font-size: 20px; display: flex; color: var(--primary); }
     .agenda-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
     .agenda-item.urgente { background: #FFF7ED; color: #9A3412; }
+    .agenda-item.atrasado { background: #FEF2F2; color: #B91C1C; }
     .links-pet { display: flex; gap: 8px; margin-top: 12px; }
     .links-pet a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 11px 6px; border-radius: 12px; font-size: 13px; font-weight: 700; text-decoration: none; }
     #boasVindas { position: absolute; inset: 0; z-index: 600; background: linear-gradient(160deg, var(--primary), #FF8C5A); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 28px; }
@@ -82,13 +89,19 @@
         <label class="sheet-label" for="rVacina">Nome da vacina</label>
         <input id="rVacina" class="input" maxlength="80" placeholder="Ex.: V10, Antirrábica">
       </div>
+      <div data-campo="vermifugo">
+        <label class="sheet-label" for="rVermifugo">Nome do vermífugo</label>
+        <input id="rVermifugo" class="input" maxlength="80" placeholder="Ex.: Drontal, Milbemax">
+      </div>
       <div data-campo="consulta">
+        <label class="sheet-label" for="rMotivo">Motivo</label>
+        <input id="rMotivo" class="input" maxlength="80" placeholder="Ex.: Check-up anual">
         <label class="sheet-label" for="rClinica">Clínica ou veterinário(a)</label>
         <input id="rClinica" class="input" maxlength="120">
       </div>
       <label class="sheet-label" for="rData">Data</label>
       <input id="rData" class="input" type="date" required>
-      <div data-campo="vacina consulta">
+      <div data-campo="vacina vermifugo consulta">
         <label class="sheet-label" for="rProxima">Próxima dose ou retorno (opcional)</label>
         <input id="rProxima" class="input" type="date">
       </div>
@@ -125,17 +138,44 @@ function textoDias(n) {
   return `em ${n} dias`;
 }
 
+function relativoDias(n) {
+  if (n === 0) return 'hoje';
+  if (n === 1) return 'amanhã';
+  if (n === -1) return 'ontem';
+  const abs = Math.abs(n);
+  const txt = abs < 45 ? `${abs} dias` : abs < 365 ? `${Math.round(abs / 30)} ${Math.round(abs / 30) === 1 ? 'mês' : 'meses'}` : (abs < 548 ? '1 ano' : `${Math.round(abs / 365)} anos`);
+  return n > 0 ? `em ${txt}` : `há ${txt}`;
+}
+
+function diasDesde(iso) {
+  if (!iso) return null;
+  const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+  return Math.round((hoje - new Date(`${iso}T12:00:00`)) / 86400000);
+}
+
 function cartaoPet(p) {
-  const agenda = Array.isArray(p.agenda) ? p.agenda : [];
-  const agendaHtml = agenda.length
-    ? agenda.slice(0, 3).map(a => `
-        <div class="agenda-item ${a.dias_restantes <= 7 ? 'urgente' : ''}">
-          <span style="display:flex;align-items:center;gap:6px;">${ic(ICONES_AGENDA[a.tipo] || 'calendar')} ${escapeHtml(a.titulo)}</span>
-          <span style="font-weight:700;white-space:nowrap;">${escapeHtml(formatarData(a.data_prevista))} · ${escapeHtml(textoDias(a.dias_restantes))}</span>
+  const saude = p.saude || { cuidados: [], peso: {}, vacinas: {}, vermifugo: {} };
+  const cuidados = Array.isArray(saude.cuidados) ? saude.cuidados : [];
+  const rotulo = { vacina: 'Vacina', vermifugo: 'Vermífugo', consulta: 'Retorno' };
+  const agendaHtml = cuidados.length
+    ? cuidados.slice(0, 3).map(c => `
+        <div class="agenda-item ${c.situacao === 'atrasado' ? 'atrasado' : c.situacao === 'proximo' ? 'urgente' : ''}">
+          <span style="display:flex;align-items:center;gap:6px;min-width:0;">${ic(ICONES_AGENDA[c.tipo] || 'calendar')} <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.tipo === 'consulta' ? 'Retorno ao veterinário' : `${rotulo[c.tipo]}: ${escapeHtml(c.nome)}`}</span></span>
+          <span style="font-weight:700;white-space:nowrap;">${c.situacao === 'atrasado' ? 'atrasado ' : ''}${escapeHtml(relativoDias(c.dias_restantes))}</span>
         </div>`).join('')
     : '<div class="agenda-item"><span>Nenhum cuidado agendado. Registre a próxima vacina ou consulta.</span></div>';
+
+  const peso = saude.peso || {};
+  const pesoVal = peso.atual_kg ? `${Number(peso.atual_kg).toLocaleString('pt-BR')} kg` : '—';
+  const pesoSub = peso.variacao_kg === null || peso.variacao_kg === undefined ? (peso.medido_em ? relativoDias(-diasDesde(peso.medido_em)) : 'sem registro')
+    : peso.variacao_kg === 0 ? 'estável' : `${peso.variacao_kg > 0 ? '+' : ''}${peso.variacao_kg.toLocaleString('pt-BR')} kg`;
+  const vac = saude.vacinas || {};
+  const vacVal = !vac.aplicadas ? 'Nenhuma' : vac.atrasadas ? `${vac.atrasadas} atrasada${vac.atrasadas > 1 ? 's' : ''}` : 'Em dia';
+  const verm = saude.vermifugo || {};
+  const vermAtrasado = verm.proxima_data && cuidados.some(c => c.tipo === 'vermifugo' && c.situacao === 'atrasado');
+  const vermVal = verm.ultimo_em ? relativoDias(-diasDesde(verm.ultimo_em)).replace(/^./, ch => ch.toUpperCase()) : 'Nenhum';
+
   const alertas = [];
-  if (!p.vacinado) alertas.push('Vacinação ainda não registrada');
   if (!p.castrado) alertas.push('Castração pendente');
   const pid = encodeURIComponent(p.id);
   const mid = encodeURIComponent(p.match_id || '');
@@ -149,16 +189,22 @@ function cartaoPet(p) {
         </div>
       </div>
       <div style="padding:14px 16px 16px;">
+        <div class="saude-mini">
+          <div><div class="k">${ic('weight')} Peso</div><div class="v">${pesoVal}</div><div class="s">${escapeHtml(pesoSub)}</div></div>
+          <div><div class="k">${ic('syringe')} Vacinas</div><div class="v">${vacVal}</div><div class="s ${vac.atrasadas ? 'alerta' : ''}">${vac.aplicadas ? `${vac.aplicadas} ${vac.aplicadas === 1 ? 'dose' : 'doses'}` : 'sem registro'}</div></div>
+          <div><div class="k">${ic('pill')} Vermífugo</div><div class="v">${escapeHtml(vermVal)}</div><div class="s ${vermAtrasado ? 'alerta' : ''}">${vermAtrasado ? 'dose atrasada' : verm.proxima_data ? 'próxima ' + escapeHtml(relativoDias(-diasDesde(verm.proxima_data))) : 'sem próxima'}</div></div>
+        </div>
         ${alertas.length ? `<div style="font-size:12px;color:#9A3412;background:#FFF7ED;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:6px;align-items:flex-start;">${ic('circle-alert')}<span>${alertas.map(escapeHtml).join(' · ')}</span></div>` : ''}
         <h3 style="font-size:13px;font-weight:800;color:var(--text-2);margin-bottom:8px;">Próximos cuidados</h3>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">${agendaHtml}</div>
         <div class="acoes-rapidas">
-          <button type="button" class="acao-rapida" onclick="abrirRegistro(${Number(p.id)}, 'peso')"><span>${ic('weight')}</span>Peso${p.peso_atual_kg ? ` <small style="font-weight:600;color:var(--text-3);">${escapeHtml(String(p.peso_atual_kg))} kg</small>` : ''}</button>
+          <button type="button" class="acao-rapida" onclick="abrirRegistro(${Number(p.id)}, 'peso')"><span>${ic('weight')}</span>Peso</button>
           <button type="button" class="acao-rapida" onclick="abrirRegistro(${Number(p.id)}, 'vacina')"><span>${ic('syringe')}</span>Vacina</button>
+          <button type="button" class="acao-rapida" onclick="abrirRegistro(${Number(p.id)}, 'vermifugo')"><span>${ic('pill')}</span>Vermífugo</button>
           <button type="button" class="acao-rapida" onclick="abrirRegistro(${Number(p.id)}, 'consulta')"><span>${ic('stethoscope')}</span>Consulta</button>
         </div>
         <div class="links-pet">
-          <a href="12-acompanhamento.html?petId=${pid}&matchId=${mid}" style="background:var(--primary);color:white;">${ic('id-card')} RG Pet</a>
+          <a href="12-acompanhamento.html?petId=${pid}&matchId=${mid}" style="background:var(--primary);color:white;">${ic('heart-pulse')} Saúde completa</a>
           <a href="10-chat-mensagem.html?matchId=${mid}&petId=${pid}" style="background:var(--surface-2);color:var(--text-1);">${ic('message-circle')} ${escapeHtml(p.ong_nome || 'ONG')}</a>
         </div>
       </div>
@@ -187,7 +233,7 @@ function abrirRegistro(petId, tipo) {
   const pet = meusPets.find(p => Number(p.id) === Number(petId));
   if (!pet) return;
   registroAtual = { petId, tipo };
-  const titulos = { peso: `Peso de ${pet.nome}`, vacina: `Vacina de ${pet.nome}`, consulta: `Consulta de ${pet.nome}` };
+  const titulos = { peso: `Peso de ${pet.nome}`, vacina: `Vacina de ${pet.nome}`, vermifugo: `Vermífugo de ${pet.nome}`, consulta: `Consulta de ${pet.nome}` };
   document.getElementById('registroTitulo').textContent = titulos[tipo];
   document.getElementById('registroForm').reset();
   document.getElementById('rData').value = new Date().toISOString().slice(0, 10);
@@ -196,6 +242,7 @@ function abrirRegistro(petId, tipo) {
   });
   document.getElementById('rPeso').required = tipo === 'peso';
   document.getElementById('rVacina').required = tipo === 'vacina';
+  document.getElementById('rVermifugo').required = tipo === 'vermifugo';
   document.getElementById('registroOverlay').hidden = false;
 }
 
@@ -213,9 +260,12 @@ async function salvarRegistro(ev) {
   if (obs) dados.observacao = obs;
   if (tipo === 'peso') dados.peso_kg = Number(document.getElementById('rPeso').value);
   if (tipo === 'vacina') dados.vacina_nome = document.getElementById('rVacina').value.trim();
+  if (tipo === 'vermifugo') dados.vermifugo_nome = document.getElementById('rVermifugo').value.trim();
   if (tipo === 'consulta') {
     const c = document.getElementById('rClinica').value.trim();
     if (c) dados.clinica = c;
+    const motivo = document.getElementById('rMotivo').value.trim();
+    if (motivo) dados.motivo = motivo;
   }
   const prox = document.getElementById('rProxima').value;
   if (prox && tipo !== 'peso') dados.proxima_dose = prox;

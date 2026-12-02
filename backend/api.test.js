@@ -691,6 +691,49 @@ describe('App – pedido de adoção com questionário e modo tutor', () => {
     assert.ok(mia.match_id);
     assert.ok(mia.ong_nome);
   });
+
+  test('APP-05 tutor registra vermífugo e consulta; resumo de saúde aponta pendências e peso', async () => {
+    const verm = await call('POST', '/api/meus-pets/10/acompanhamento', {
+      token: lucas,
+      body: { tipo: 'vermifugo', vermifugo_nome: 'Milbemax', proxima_dose: '2099-01-10' }
+    });
+    assert.equal(verm.status, 201);
+    const cons = await call('POST', '/api/meus-pets/10/acompanhamento', {
+      token: lucas,
+      body: { tipo: 'consulta', motivo: 'Dermatite', clinica: 'Clínica Gatos & Focinhos' }
+    });
+    assert.equal(cons.status, 201);
+
+    const pront = await call('GET', '/api/pets/10/prontuario', { token: lucas });
+    assert.ok(pront.data.eventos.some(e => e.tipo === 'vermifugo' && e.titulo === 'Vermífugo: Milbemax'));
+    assert.ok(pront.data.eventos.some(e => e.tipo === 'consulta' && e.titulo === 'Consulta: Dermatite'));
+
+    const resumo = pront.data.resumo_saude;
+    assert.ok(resumo, 'prontuário deve trazer resumo_saude');
+    assert.ok(resumo.peso.serie.length >= 2);
+    assert.ok(resumo.vacinas.aplicadas >= 2);
+    assert.equal(resumo.vermifugo.proxima_data, '2099-01-10');
+    assert.ok(resumo.cuidados.some(c => c.tipo === 'vermifugo' && c.nome === 'Milbemax' && c.situacao === 'agendado'));
+    assert.ok(resumo.cuidados.every((c, i, a) => i === 0 || a[i - 1].dias_restantes <= c.dias_restantes));
+
+    const meus = await call('GET', '/api/meus-pets', { token: lucas });
+    const mia = meus.data.find(p => p.id === 10);
+    assert.ok(mia.saude && Array.isArray(mia.saude.cuidados));
+  });
+
+  test('APP-06 resumo de saúde: dose mais recente da mesma vacina substitui a anterior', () => {
+    const { calcularResumoSaudeParaTeste } = require('./server');
+    const r = calcularResumoSaudeParaTeste([
+      { id: 1, tipo: 'vacina', titulo: 'Vacina Polivalente V10 (1ª Dose)', dados: { vacina: 'V10 (1ª dose)' }, ocorrido_em: '2026-01-01', proxima_data: '2026-02-01' },
+      { id: 2, tipo: 'vacina', titulo: 'Vacina: V10', dados: { vacina: 'V10 (2ª dose)' }, ocorrido_em: '2026-02-01', proxima_data: '2027-02-01' },
+      { id: 3, tipo: 'peso', titulo: 'Peso', dados: { peso_kg: 10 }, ocorrido_em: '2026-01-01' },
+      { id: 4, tipo: 'peso', titulo: 'Peso', dados: { peso_kg: 10.5 }, ocorrido_em: '2026-03-01' }
+    ], '2026-06-01');
+    assert.equal(r.cuidados.length, 1);
+    assert.equal(r.cuidados[0].situacao, 'agendado');
+    assert.equal(r.atrasados, 0);
+    assert.equal(r.peso.variacao_kg, 0.5);
+  });
 });
 
 // ============================================================================
